@@ -235,8 +235,79 @@
   }
 }
 
+/* 신호 최초 조회 중에는 실제 신호 목록과 같은 모양의 자리 표시를 보여준다.
+   응답이 오면 같은 자리에 내용이 채워져 카드 높이가 크게 흔들리지 않게 하기 위함이다. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeletonItem {
+  background: #f7f9f8;
+}
+
+.skeletonBlock {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0e8e3 0%, #eff4f1 50%, #e0e8e3 100%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonLight {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.skeletonLabel {
+  width: 72%;
+}
+
+.skeletonTime {
+  width: 36px;
+  height: 12px;
+}
+
+.skeletonState {
+  width: 40px;
+  justify-self: end;
+}
+
+.skeletonUpdatedAt {
+  width: 84px;
+  height: 8px;
+  margin-top: 12px;
+  align-self: flex-end;
+}
+
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* 화면에는 보이지 않지만 화면 낭독기는 로딩 안내를 읽도록 남겨둔다. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .refreshIconRefreshing {
+    animation: none;
+  }
+
+  .skeletonBlock {
     animation: none;
   }
 }

@@ -14,6 +14,9 @@ import type {
   PedestrianSignalState,
 } from "@/types/signal";
 
+/** 신호 최초 조회 중 보여줄 자리 표시 행이다. 실제 방향 수와 비슷하게 3행으로 둔다. */
+const SKELETON_ROW_KEYS = ["first", "second", "third"] as const;
+
 const STATE_LABELS: Record<PedestrianSignalState, string> = {
   walk: "보행 가능",
   clearance: "곧 종료",
@@ -213,6 +216,7 @@ export function useSignalCard(
     : "";
 
   return {
+    skeletonRowKeys: SKELETON_ROW_KEYS,
     directions,
     isStale,
     updatedTime,
