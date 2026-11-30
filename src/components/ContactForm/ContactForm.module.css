@@ -270,13 +270,13 @@
    내부가 밝아져 흰 글자는 읽기 어려우므로 글자는 같은 계열의 진한 색을 쓴다. */
 .toastSuccess {
   border-color: #03a94d;
-  color: #0b6b35;
+  color: #078a41;
   background: rgba(3, 169, 77, 0.1);
 }
 
 .toastError {
   border-color: #d14343;
-  color: #a12f2f;
+  color: #b93939;
   background: rgba(209, 67, 67, 0.1);
 }
 
