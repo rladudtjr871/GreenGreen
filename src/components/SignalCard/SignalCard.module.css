@@ -131,9 +131,19 @@
   box-shadow: 0 0 0 3px rgba(5, 187, 85, 0.14);
 }
 
-.clearance {
-  background: #f0a51b;
-  box-shadow: 0 0 0 3px rgba(240, 165, 27, 0.14);
+/* 남은 시간이 얼마 없는 초록불은 실제 보행 신호등의 점멸처럼 깜빡인다. */
+.blinking {
+  animation: signalBlink 1s steps(1, end) infinite;
+}
+
+@keyframes signalBlink {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.15;
+  }
 }
 
 .stop {
@@ -309,5 +319,11 @@
 
   .skeletonBlock {
     animation: none;
+  }
+
+  /* 깜빡임 대신 흐린 색으로 고정해 종료 임박 상태만 구분한다. */
+  .blinking {
+    animation: none;
+    opacity: 0.45;
   }
 }
