@@ -259,17 +259,24 @@
   /* 문구 안의 줄바꿈(\n)을 그대로 보여준다. */
   white-space: pre-line;
   word-break: keep-all;
-  box-shadow: 0 16px 40px rgba(20, 41, 30, 0.22);
+  box-shadow: 0 16px 40px rgba(20, 41, 30, 0.16);
   animation: toastIn 0.18s ease-out;
 }
 
+/* 배경이 살짝 비치도록 반투명하게 두고, 흐림 효과로 뒤 글자와 겹쳐도 읽히게 한다. */
+.toastSuccess,
+.toastError {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
 .toastSuccess {
-  background: #03a94d;
+  background: rgba(3, 169, 77, 0.82);
 }
 
 .toastError {
-  background: #d14343;
-  box-shadow: 0 16px 40px rgba(120, 30, 30, 0.24);
+  background: rgba(209, 67, 67, 0.82);
+  box-shadow: 0 16px 40px rgba(120, 30, 30, 0.18);
 }
 
 @keyframes toastIn {
