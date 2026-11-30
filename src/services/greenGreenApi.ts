@@ -7,17 +7,41 @@ import type {
   PedestrianSignalDirection,
 } from "@/types/signal";
 import type { ContactRequest } from "@/types/contact";
+import { USER_ERROR_MESSAGE } from "@/constants/messages";
+
+/** 교차로에 제공되는 신호정보가 없을 때(404) 보여주는 안내다. 오류가 아닌 데이터 없음 상태다. */
+const SIGNAL_UNAVAILABLE_MESSAGE = "현재 제공되는 신호정보가 없습니다.";
 
 /** 내부 API가 실패 응답을 반환했을 때 HTTP 상태 코드를 함께 전달하는 오류다. */
 export class ApiResponseError extends Error {
   constructor(
+    /** 서버가 보낸 상세 메시지다. 로그 확인용이며 화면에는 그대로 보여주지 않는다. */
     message: string,
     /** 내부 API가 반환한 HTTP 상태 코드다. */
     public readonly status: number,
+    /** 화면에 보여줘도 되는 안내 문구다. 없으면 공통 오류 문구를 보여준다. */
+    public readonly userMessage?: string,
   ) {
     super(message);
     this.name = "ApiResponseError";
   }
+}
+
+/** 오류를 화면에 보여줄 문구로 바꾼다. 의도적으로 허용한 안내가 아니면 공통 오류 문구를 쓴다. */
+export function toUserErrorMessage(error: unknown): string {
+  // 외부 API 연결 실패 같은 상세 원인은 사용자가 알 필요가 없어 화면에는 공통 문구만 보여준다.
+  // 상세 원인은 서버 로그, 브라우저 콘솔, 개발자도구 네트워크 탭의 응답 본문으로 확인한다.
+  if (error instanceof ApiResponseError && error.userMessage) {
+    return error.userMessage;
+  }
+
+  return USER_ERROR_MESSAGE;
+}
+
+/** 응답 형식 오류를 브라우저 콘솔에 남기고 오류를 던진다. */
+function throwInvalidResponse(label: string): never {
+  console.error(label);
+  throw new Error(label);
 }
 
 /** 값이 배열이 아닌 일반 객체인지 확인한다. */
@@ -173,15 +197,27 @@ async function parseApiResponse(response: Response): Promise<unknown> {
   try {
     payload = await response.json();
   } catch {
-    throw new Error("서버 응답을 확인할 수 없습니다.");
+    throwInvalidResponse("서버 응답을 확인할 수 없습니다.");
   }
 
-  // 2. HTTP 오류는 Route Handler가 제공한 안전한 메시지로 변환한다.
+  // 2. HTTP 오류는 서버 메시지를 담은 오류로 바꾼다.
+  // 서버 메시지는 원인 확인용으로 콘솔에 남기고, 화면에는 toUserErrorMessage로 공통 문구만 보여준다.
   if (!response.ok) {
     const message =
       isRecord(payload) && typeof payload.message === "string"
         ? payload.message
         : "요청을 처리하는 중 문제가 발생했습니다.";
+
+    // 신호정보 없음(404)은 오류가 아니므로 콘솔에 남기지 않는다.
+    // 요청 URL의 query string(지도 범위)은 남기지 않고 경로만 기록한다.
+    if (response.status !== 404) {
+      console.error("API request failed.", {
+        path: response.url ? new URL(response.url).pathname : "",
+        status: response.status,
+        message,
+      });
+    }
+
     throw new ApiResponseError(message, response.status);
   }
 
@@ -205,7 +241,7 @@ export async function fetchIntersections(
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isIntersection)) {
-    throw new Error("교차로 응답 형식이 올바르지 않습니다.");
+    throwInvalidResponse("교차로 응답 형식이 올바르지 않습니다.");
   }
 
   return payload;
@@ -231,7 +267,7 @@ export async function fetchTrashBins(
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isTrashBin)) {
-    throw new Error("휴지통 응답 형식이 올바르지 않습니다.");
+    throwInvalidResponse("휴지통 응답 형식이 올바르지 않습니다.");
   }
 
   return payload;
@@ -256,7 +292,7 @@ export async function fetchRestrooms(
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isRestroom)) {
-    throw new Error("화장실 응답 형식이 올바르지 않습니다.");
+    throwInvalidResponse("화장실 응답 형식이 올바르지 않습니다.");
   }
 
   return payload;
@@ -278,10 +314,21 @@ export async function fetchPedestrianSignal(
   const respondedAt = new Date().toISOString();
 
   // 3. 안전 표시와 카운트다운에 필요한 필드가 모두 있는지 확인한다.
-  const payload = await parseApiResponse(response);
+  // 신호정보 없음(404)은 오류가 아닌 상태이므로 화면에 그대로 안내할 문구를 붙인다.
+  let payload: unknown;
+
+  try {
+    payload = await parseApiResponse(response);
+  } catch (error) {
+    if (error instanceof ApiResponseError && error.status === 404) {
+      throw new ApiResponseError(error.message, 404, SIGNAL_UNAVAILABLE_MESSAGE);
+    }
+
+    throw error;
+  }
 
   if (!isPedestrianSignal(payload)) {
-    throw new Error("신호정보 응답 형식이 올바르지 않습니다.");
+    throwInvalidResponse("신호정보 응답 형식이 올바르지 않습니다.");
   }
 
   // 4. 화면의 카운트다운과 stale 판단이 모두 같은 기기 시계를 기준으로 동작하도록 수신 시각을 바꾼다.
@@ -304,7 +351,7 @@ export async function sendContactInquiry(
   const payload = await parseApiResponse(response);
 
   if (!isRecord(payload) || typeof payload.message !== "string") {
-    throw new Error("문의 전송 결과를 확인할 수 없습니다.");
+    throwInvalidResponse("문의 전송 결과를 확인할 수 없습니다.");
   }
 
   return payload.message;
