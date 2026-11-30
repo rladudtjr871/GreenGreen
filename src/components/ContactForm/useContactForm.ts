@@ -4,17 +4,52 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import {
+  CONTACT_METHOD_LABELS,
+  isContactMethod,
+  validateContactCallback,
+} from "@/services/contact/contactCallback";
 import { sendContactInquiry } from "@/services/greenGreenApi";
 import {
+  CONTACT_CALLBACK_MAX_LENGTH,
   CONTACT_MESSAGE_MAX_LENGTH,
+  CONTACT_METHODS,
   CONTACT_TITLE_MAX_LENGTH,
   type ContactFieldErrors,
+  type ContactMethod,
 } from "@/types/contact";
+
+/** 연락 수단별 입력칸 속성이다. 모바일 키보드와 자동완성을 수단에 맞추기 위해 사용한다. */
+const CALLBACK_INPUT_PROPS: Record<
+  ContactMethod,
+  { type: "tel" | "email"; inputMode: "tel" | "email"; autoComplete: string; placeholder: string }
+> = {
+  phone: {
+    type: "tel",
+    inputMode: "tel",
+    autoComplete: "tel",
+    placeholder: "예: 010-1234-5678",
+  },
+  email: {
+    type: "email",
+    inputMode: "email",
+    autoComplete: "email",
+    placeholder: "예: name@example.com",
+  },
+};
+
+/** 셀렉트 박스에 표시할 연락 수단 목록이다. */
+const CONTACT_METHOD_OPTIONS = CONTACT_METHODS.map((method) => ({
+  value: method,
+  label: CONTACT_METHOD_LABELS[method],
+}));
 
 /** 문의 제목과 내용의 필수 입력과 길이 제한을 검사한다. */
 function validateContactForm(
   title: string,
   message: string,
+  contactMethod: ContactMethod,
+  callback: string,
 ): ContactFieldErrors {
   const errors: ContactFieldErrors = {};
 
@@ -32,6 +67,14 @@ function validateContactForm(
     errors.message = `문의 내용은 ${CONTACT_MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.`;
   }
 
+  // 3. 답변 연락처는 선택 입력이지만, 입력했다면 고른 수단의 형식과 맞는지 확인한다.
+  // 서버와 같은 검사 함수를 사용해 두 곳의 판단 기준이 어긋나지 않게 한다.
+  const callbackError = validateContactCallback(contactMethod, callback.trim());
+
+  if (callbackError) {
+    errors.callback = callbackError;
+  }
+
   return errors;
 }
 
@@ -40,6 +83,8 @@ export function useContactForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [contactMethod, setContactMethod] = useState<ContactMethod>("phone");
+  const [callback, setCallback] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitStatus, setSubmitStatus] = useState<
@@ -76,12 +121,27 @@ export function useContactForm() {
     setFieldErrors((current) => ({ ...current, message: undefined }));
   };
 
+  /** 선택한 연락 수단을 저장하고 연락처 오류를 지운다. */
+  const handleContactMethodChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    // 허용된 수단만 상태에 반영해 select 값이 조작돼도 잘못된 값이 쓰이지 않게 한다.
+    if (isContactMethod(event.target.value)) {
+      setContactMethod(event.target.value);
+      setFieldErrors((current) => ({ ...current, callback: undefined }));
+    }
+  };
+
+  /** 연락처 입력값을 저장하고 연락처 오류를 지운다. */
+  const handleCallbackChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setCallback(event.target.value);
+    setFieldErrors((current) => ({ ...current, callback: undefined }));
+  };
+
   /** 입력을 검증한 뒤 문의를 전송하고 결과 메시지를 표시한다. */
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     // 1. 현재 입력을 먼저 검사하여 잘못된 문의가 네트워크 요청으로 이어지지 않게 한다.
-    const errors = validateContactForm(title, content);
+    const errors = validateContactForm(title, content, contactMethod, callback);
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {
@@ -100,10 +160,13 @@ export function useContactForm() {
       const message = await sendContactInquiry({
         title: title.trim(),
         message: content.trim(),
+        contactMethod,
+        callback: callback.trim(),
       });
 
       setTitle("");
       setContent("");
+      setCallback("");
       setFieldErrors({});
       setSubmitStatus("success");
       setSubmitMessage(message);
@@ -122,6 +185,11 @@ export function useContactForm() {
   return {
     title,
     content,
+    contactMethod,
+    callback,
+    contactMethodOptions: CONTACT_METHOD_OPTIONS,
+    callbackInputProps: CALLBACK_INPUT_PROPS[contactMethod],
+    callbackMaxLength: CONTACT_CALLBACK_MAX_LENGTH,
     fieldErrors,
     submitMessage,
     submitStatus,
@@ -129,6 +197,8 @@ export function useContactForm() {
     handleClose,
     handleTitleChange,
     handleContentChange,
+    handleContactMethodChange,
+    handleCallbackChange,
     handleSubmit,
   };
 }
