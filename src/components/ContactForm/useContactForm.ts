@@ -45,7 +45,8 @@ const TOAST_DURATION_MS = 1_500;
 const SUBMIT_SUCCESS_MESSAGE = "등록에 성공했습니다.";
 
 /** 문의 등록 실패 시 보여주는 알림 문구다. 실패 원인과 관계없이 같은 문구를 사용한다. */
-const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+// 알림 폭이 좁아 문장이 어색하게 끊기지 않도록 두 문장 사이에서 줄을 바꾼다.
+const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다.\n잠시 후 다시 시도해 주세요.";
 
 /** 화면 중앙에 잠시 보여주는 전송 결과 알림이다. */
 export type ContactToast = {

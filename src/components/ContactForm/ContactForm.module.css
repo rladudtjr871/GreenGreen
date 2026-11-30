@@ -251,10 +251,13 @@
   padding: 15px 20px;
   border-radius: 16px;
   color: #fff;
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
   text-align: center;
+  /* 문구 안의 줄바꿈(\n)을 그대로 보여준다. */
+  white-space: pre-line;
   word-break: keep-all;
   box-shadow: 0 16px 40px rgba(20, 41, 30, 0.22);
   animation: toastIn 0.18s ease-out;
