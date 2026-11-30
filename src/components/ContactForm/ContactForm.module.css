@@ -104,6 +104,7 @@
 .closeButton:focus-visible,
 .submitButton:focus-visible,
 .field input:focus-visible,
+.field select:focus-visible,
 .field textarea:focus-visible {
   outline: 3px solid rgba(3, 199, 90, 0.27);
   outline-offset: 2px;
@@ -153,7 +154,19 @@
   font-weight: 800;
 }
 
+.optional {
+  color: #8a9890;
+  font-weight: 650;
+}
+
+.callbackRow {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+}
+
 .field input,
+.field select,
 .field textarea {
   width: 100%;
   border: 1px solid #dce8e1;
@@ -173,6 +186,12 @@
   padding: 0 16px;
 }
 
+.field select {
+  height: 52px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
 .field textarea {
   min-height: 280px;
   flex: 1;
@@ -186,6 +205,7 @@
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   border-color: #68d695;
   background: #fff;
@@ -274,5 +294,9 @@
 
   .field textarea {
     min-height: 250px;
+  }
+
+  .callbackRow {
+    grid-template-columns: 92px minmax(0, 1fr);
   }
 }

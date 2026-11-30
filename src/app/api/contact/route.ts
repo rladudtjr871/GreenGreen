@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 
 import { guardApiRequest } from "@/services/security/apiGuard";
 import {
+  isContactMethod,
+  validateContactCallback,
+} from "@/services/contact/contactCallback";
+import {
   EmailServiceError,
   sendContactEmail,
 } from "@/services/email/email.service";
@@ -32,6 +36,10 @@ function validateContactRequest(value: unknown): {
   const message = isRecord(value) && typeof value.message === "string"
     ? value.message.trim()
     : "";
+  const callback = isRecord(value) && typeof value.callback === "string"
+    ? value.callback.trim()
+    : "";
+  const contactMethod = isRecord(value) ? value.contactMethod : undefined;
 
   // 2. 필수 입력과 길이 제한을 서버에서 다시 검사한다.
   if (!title) {
@@ -46,11 +54,24 @@ function validateContactRequest(value: unknown): {
     errors.message = `문의 내용은 ${CONTACT_MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.`;
   }
 
-  // 3. 오류가 하나라도 있으면 정제된 데이터를 만들지 않아 전송 경로를 차단한다.
-  return {
-    data: Object.keys(errors).length === 0 ? { title, message } : null,
-    errors,
-  };
+  // 3. 연락 수단은 정해진 값만 허용하고, 연락처는 선택한 수단의 형식으로 다시 검사한다.
+  // 검증되지 않은 값이 관리자 메일 템플릿에 들어가지 않게 하기 위함이다.
+  if (!isContactMethod(contactMethod)) {
+    errors.contactMethod = "연락 방법을 선택해 주세요.";
+  } else {
+    const callbackError = validateContactCallback(contactMethod, callback);
+
+    if (callbackError) {
+      errors.callback = callbackError;
+    }
+  }
+
+  // 4. 오류가 하나라도 있으면 정제된 데이터를 만들지 않아 전송 경로를 차단한다.
+  if (Object.keys(errors).length > 0 || !isContactMethod(contactMethod)) {
+    return { data: null, errors };
+  }
+
+  return { data: { title, message, contactMethod, callback }, errors };
 }
 
 /** 검증된 문의를 고정 템플릿 메일로 전송한다. */
@@ -86,7 +107,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    // 4. 수신 주소가 고정된 EmailJS 템플릿으로 제목과 내용만 전달한다.
+    // 4. 수신 주소가 고정된 EmailJS 템플릿으로 제목, 내용, 답변 연락처만 전달한다.
     const requestUrl = new URL(request.url);
     const browserOrigin = request.headers.get("origin");
     const origin = browserOrigin === requestUrl.origin
