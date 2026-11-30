@@ -22,7 +22,7 @@ type ApiGuardOptions = {
 };
 
 /** 오류 응답을 만들고 중간 캐시에 저장되지 않도록 no-store를 붙인다. */
-function errorResponse(
+export function errorResponse(
   message: string,
   status: number,
   headers: Record<string, string> = {},
@@ -49,7 +49,7 @@ function readCookie(request: Request, name: string): string | undefined {
 }
 
 /** 브라우저가 보낸 출처 정보가 있을 때 우리 사이트에서 보낸 요청인지 확인한다. */
-function isSameOriginRequest(request: Request): boolean {
+export function isSameOriginRequest(request: Request): boolean {
   const expectedOrigin = new URL(request.url).origin;
 
   // 1. 최신 브라우저가 붙이는 Sec-Fetch-Site로 다른 사이트나 주소창 직접 입력 요청을 거절한다.

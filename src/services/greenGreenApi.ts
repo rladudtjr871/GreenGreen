@@ -116,6 +116,54 @@ function isPedestrianSignal(value: unknown): value is PedestrianSignal {
   );
 }
 
+/** 진행 중인 접근 토큰 재발급 요청으로, 동시에 실패한 여러 요청이 재발급을 한 번만 하도록 공유한다. */
+let accessTokenRefreshPromise: Promise<boolean> | null = null;
+
+/** 서버에 익명 접근 토큰 재발급을 요청하고 성공 여부를 반환한다. */
+async function refreshAccessToken(): Promise<boolean> {
+  // 1. 이미 재발급 중이면 같은 요청을 기다린다.
+  // 지도 레이어 여러 개가 동시에 401을 받아도 재발급 요청이 하나만 나가게 하기 위함이다.
+  if (!accessTokenRefreshPromise) {
+    accessTokenRefreshPromise = fetch("/api/session", {
+      method: "POST",
+      cache: "no-store",
+    })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        accessTokenRefreshPromise = null;
+      });
+  }
+
+  return accessTokenRefreshPromise;
+}
+
+/** 내부 API를 호출하고 접근 토큰 만료(401)면 토큰을 재발급한 뒤 한 번만 다시 요청한다. */
+async function fetchWithAccessToken(
+  input: string,
+  init?: RequestInit,
+): Promise<Response> {
+  // 1. 먼저 현재 쿠키의 토큰으로 요청한다.
+  const response = await fetch(input, init);
+
+  if (response.status !== 401) {
+    return response;
+  }
+
+  // 2. 홈 화면 웹앱은 페이지를 다시 불러오지 않고 이어 쓰는 경우가 많아
+  // 페이지 요청 때 발급된 토큰이 만료된 채 남을 수 있으므로 API 경로로 재발급한다.
+  // 재발급에 실패하면 원래 401 응답을 그대로 돌려줘 기존 오류 안내를 유지한다.
+  const isRefreshed = await refreshAccessToken();
+
+  if (!isRefreshed) {
+    return response;
+  }
+
+  // 3. 새 쿠키로 한 번만 재시도한다.
+  // 계속 401이면 반복 재시도하지 않고 그 응답을 오류로 처리한다.
+  return fetch(input, init);
+}
+
 /** JSON 응답을 해석하고 실패 응답은 서버 메시지로 오류를 던진다. */
 async function parseApiResponse(response: Response): Promise<unknown> {
   let payload: unknown;
@@ -153,7 +201,7 @@ export async function fetchIntersections(
   });
   // 2. 서버 응답을 받은 뒤 런타임 형태까지 검증한다.
   // TypeScript 타입만으로는 네트워크 응답을 보장할 수 없기 때문이다.
-  const response = await fetch(`/api/intersections?${searchParams.toString()}`);
+  const response = await fetchWithAccessToken(`/api/intersections?${searchParams.toString()}`);
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isIntersection)) {
@@ -179,7 +227,7 @@ export async function fetchTrashBins(
   });
 
   // 2. 응답 구조를 런타임에서도 검증해 손상된 마커 데이터가 지도에 전달되지 않게 한다.
-  const response = await fetch(`/api/trash-bins?${searchParams.toString()}`);
+  const response = await fetchWithAccessToken(`/api/trash-bins?${searchParams.toString()}`);
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isTrashBin)) {
@@ -204,7 +252,7 @@ export async function fetchRestrooms(
 
   // 2. 응답 구조를 런타임에서도 검증한다.
   // 정적 데이터 형식이 변경되어도 잘못된 마커가 만들어지기 전에 오류로 처리한다.
-  const response = await fetch(`/api/restrooms?${searchParams.toString()}`);
+  const response = await fetchWithAccessToken(`/api/restrooms?${searchParams.toString()}`);
   const payload = await parseApiResponse(response);
 
   if (!Array.isArray(payload) || !payload.every(isRestroom)) {
@@ -219,7 +267,7 @@ export async function fetchPedestrianSignal(
   intersectionId: string,
 ): Promise<PedestrianSignal> {
   // 1. 교차로 ID를 URL 인코딩하고 실시간 응답이 브라우저 캐시에 남지 않게 요청한다.
-  const response = await fetch(
+  const response = await fetchWithAccessToken(
     `/api/signals/${encodeURIComponent(intersectionId)}`,
     { cache: "no-store" },
   );
@@ -246,7 +294,7 @@ export async function sendContactInquiry(
 ): Promise<string> {
   // 1. 문의 내용은 외부 서비스가 아닌 프로젝트 Route Handler로만 전달한다.
   // 서버가 입력을 다시 검증하고 EmailJS Public Key를 노출하지 않은 채 전송하기 위함이다.
-  const response = await fetch("/api/contact", {
+  const response = await fetchWithAccessToken("/api/contact", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(contactRequest),
