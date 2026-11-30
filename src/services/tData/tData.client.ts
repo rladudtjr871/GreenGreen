@@ -1,3 +1,5 @@
+import { reportServerError } from "@/services/monitoring/serverErrorReporter";
+
 const TDATA_API_BASE_URL =
   "https://t-data.seoul.go.kr/apig/apiman-gateway/tapi";
 const TDATA_REQUEST_TIMEOUT_MS = 8_000;
@@ -12,6 +14,25 @@ export class TDataApiError extends Error {
     super(message);
     this.name = "TDataApiError";
   }
+}
+
+/** T-Data 호출 실패 원인을 구분하는 값이다. */
+type TDataFailureKind = "network" | "http" | "parse" | "shape";
+
+/** T-Data 호출 실패를 서버 로그와 Sentry에 남긴다. */
+function reportTDataFailure(
+  endpoint: string,
+  kind: TDataFailureKind,
+  error: unknown,
+  upstreamStatus: number | null = null,
+) {
+  // 요청 URL에는 API Key가 query string으로 들어가므로 URL 대신 엔드포인트 경로만 남긴다.
+  // 클라이언트에는 502 같은 공통 상태만 전달되므로, T-Data의 원래 상태 코드는 로그에만 기록한다.
+  reportServerError("T-Data request failed.", error, {
+    endpoint,
+    kind,
+    upstreamStatus,
+  });
 }
 
 /** 서버 환경변수에서 T-Data API Key를 읽는다. */
@@ -54,7 +75,10 @@ export async function fetchTDataRecords(
       next: { revalidate: revalidateSeconds },
       signal: AbortSignal.timeout(TDATA_REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
+    // fetch 오류 메시지에는 요청 URL이 포함될 수 있어 오류 이름(TimeoutError 등)만 남긴다.
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    reportTDataFailure(endpoint, "network", new Error(`T-Data fetch failed: ${errorName}`));
     throw new TDataApiError("T-Data API에 연결할 수 없습니다.", 503);
   }
 
@@ -66,8 +90,10 @@ export async function fetchTDataRecords(
       response.status === 429
         ? "T-Data API 호출 한도를 초과했습니다. 잠시 후 다시 시도해 주세요."
         : "T-Data API가 정상적으로 응답하지 않았습니다.";
+    const error = new TDataApiError(message, status);
 
-    throw new TDataApiError(message, status);
+    reportTDataFailure(endpoint, "http", error, response.status);
+    throw error;
   }
 
   let payload: unknown;
@@ -77,11 +103,15 @@ export async function fetchTDataRecords(
   try {
     payload = await response.json();
   } catch {
-    throw new TDataApiError("T-Data API 응답을 해석할 수 없습니다.", 502);
+    const error = new TDataApiError("T-Data API 응답을 해석할 수 없습니다.", 502);
+    reportTDataFailure(endpoint, "parse", error, response.status);
+    throw error;
   }
 
   if (!Array.isArray(payload)) {
-    throw new TDataApiError("T-Data API 응답 형식이 올바르지 않습니다.", 502);
+    const error = new TDataApiError("T-Data API 응답 형식이 올바르지 않습니다.", 502);
+    reportTDataFailure(endpoint, "shape", error, response.status);
+    throw error;
   }
 
   return payload.filter(
