@@ -63,6 +63,9 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: SITE_THEME_COLOR,
+  // 둥근 모서리·홈 인디케이터가 있는 기기에서 env(safe-area-inset-*) 값을 받기 위해 필요하다.
+  // 이 설정이 없으면 iOS가 safe area 값을 0으로 주어 화면 가장자리 요소가 곡선에 잘린다.
+  viewportFit: "cover",
 };
 
 /** 공통 Provider로 모든 페이지를 감싸는 루트 레이아웃을 렌더링한다. */
