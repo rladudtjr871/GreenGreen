@@ -41,6 +41,12 @@ const CALLBACK_INPUT_PROPS: Record<
 /** 전송 결과 알림을 화면에 보여주는 시간(ms)이다. */
 const TOAST_DURATION_MS = 1_500;
 
+/** 문의 등록 성공 시 보여주는 알림 문구다. */
+const SUBMIT_SUCCESS_MESSAGE = "등록에 성공했습니다.";
+
+/** 문의 등록 실패 시 보여주는 알림 문구다. 실패 원인과 관계없이 같은 문구를 사용한다. */
+const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+
 /** 화면 중앙에 잠시 보여주는 전송 결과 알림이다. */
 export type ContactToast = {
   type: "success" | "error";
@@ -191,7 +197,7 @@ export function useContactForm() {
 
     try {
       // 3. 앞뒤 공백을 제거한 값만 서버에 전달한다.
-      const message = await sendContactInquiry({
+      await sendContactInquiry({
         title: title.trim(),
         message: content.trim(),
         contactMethod,
@@ -202,16 +208,10 @@ export function useContactForm() {
       // 닫히기 전까지 보내기 버튼을 잠가 같은 문의가 다시 전송되지 않게 한다.
       setFieldErrors({});
       setIsClosing(true);
-      showToast({ type: "success", message }, handleClose);
-    } catch (error) {
+      showToast({ type: "success", message: SUBMIT_SUCCESS_MESSAGE }, handleClose);
+    } catch {
       // 5. 실패하면 입력 내용을 그대로 두고 현재 화면에서 다시 시도할 수 있게 한다.
-      showToast({
-        type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "문의를 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      });
+      showToast({ type: "error", message: SUBMIT_FAILURE_MESSAGE });
     } finally {
       setIsSubmitting(false);
     }
