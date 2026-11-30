@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -9,6 +9,7 @@ import {
   isContactMethod,
   validateContactCallback,
 } from "@/services/contact/contactCallback";
+import { showToast } from "@/hooks/useToast";
 import { sendContactInquiry } from "@/services/greenGreenApi";
 import {
   CONTACT_CALLBACK_MAX_LENGTH,
@@ -38,21 +39,12 @@ const CALLBACK_INPUT_PROPS: Record<
   },
 };
 
-/** 전송 결과 알림을 화면에 보여주는 시간(ms)이다. */
-const TOAST_DURATION_MS = 1_500;
-
 /** 문의 등록 성공 시 보여주는 알림 문구다. */
 const SUBMIT_SUCCESS_MESSAGE = "등록에 성공했습니다.";
 
 /** 문의 등록 실패 시 보여주는 알림 문구다. 실패 원인과 관계없이 같은 문구를 사용한다. */
 // 알림 폭이 좁아 문장이 어색하게 끊기지 않도록 두 문장 사이에서 줄을 바꾼다.
 const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다.\n잠시 후 다시 시도해 주세요.";
-
-/** 화면 중앙에 잠시 보여주는 전송 결과 알림이다. */
-export type ContactToast = {
-  type: "success" | "error";
-  message: string;
-};
 
 /** 셀렉트 박스에 표시할 연락 수단 목록이다. */
 const CONTACT_METHOD_OPTIONS = CONTACT_METHODS.map((method) => ({
@@ -102,21 +94,9 @@ export function useContactForm() {
   const [contactMethod, setContactMethod] = useState<ContactMethod>("phone");
   const [callback, setCallback] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
-  const [toast, setToast] = useState<ContactToast | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 성공 후 화면이 닫히기 전까지 다시 보내지 못하게 막는 상태다.
   const [isClosing, setIsClosing] = useState(false);
-  const toastTimerRef = useRef<number | null>(null);
-
-  // 화면을 벗어날 때 남은 알림 타이머를 정리한다.
-  // 닫힌 화면에서 상태 변경이나 화면 이동이 뒤늦게 실행되지 않게 하기 위함이다.
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
 
   /** 이전 화면이 서비스 내부면 뒤로 가고 아니면 지도 화면으로 이동한다. */
   const handleClose = () => {
@@ -133,24 +113,6 @@ export function useContactForm() {
 
     // 2. 주소를 직접 열었거나 외부에서 들어온 경우에는 서비스 밖으로 나가지 않도록 홈으로 이동한다.
     router.replace("/");
-  };
-
-  /** 결과 알림을 정해진 시간 동안 보여주고, 사라진 뒤 후속 동작을 실행한다. */
-  const showToast = (nextToast: ContactToast, onHidden?: () => void) => {
-    // 1. 이전 알림 타이머를 지워 연속 전송 시 알림이 일찍 사라지지 않게 한다.
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-
-    setToast(nextToast);
-
-    // 2. 일정 시간 뒤 알림을 지우고, 성공한 경우에는 이어서 문의 화면을 닫는다.
-    // 알림이 사라진 다음 닫아야 사용자가 전송 결과를 확인할 수 있다.
-    toastTimerRef.current = window.setTimeout(() => {
-      toastTimerRef.current = null;
-      setToast(null);
-      onHidden?.();
-    }, TOAST_DURATION_MS);
   };
 
   /** 제목 입력값을 저장하고 제목 오류를 지운다. */
@@ -189,7 +151,7 @@ export function useContactForm() {
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {
-      showToast({ type: "error", message: "입력한 문의 내용을 확인해 주세요." });
+      showToast("error", "입력한 문의 내용을 확인해 주세요.");
       return;
     }
 
@@ -205,14 +167,16 @@ export function useContactForm() {
         callback: callback.trim(),
       });
 
-      // 4. 성공하면 알림을 보여준 뒤 문의 화면을 닫는다.
-      // 닫히기 전까지 보내기 버튼을 잠가 같은 문의가 다시 전송되지 않게 한다.
+      // 4. 성공하면 공용 알림을 띄우고 곧바로 문의 화면을 닫는다.
+      // 알림은 앱 맨 위에 떠 있으므로 화면이 지도로 바뀌어도 정해진 시간 동안 유지된다.
+      // 화면이 바뀌기 전까지 보내기 버튼을 잠가 같은 문의가 다시 전송되지 않게 한다.
       setFieldErrors({});
       setIsClosing(true);
-      showToast({ type: "success", message: SUBMIT_SUCCESS_MESSAGE }, handleClose);
+      showToast("success", SUBMIT_SUCCESS_MESSAGE);
+      handleClose();
     } catch {
       // 5. 실패하면 입력 내용을 그대로 두고 현재 화면에서 다시 시도할 수 있게 한다.
-      showToast({ type: "error", message: SUBMIT_FAILURE_MESSAGE });
+      showToast("error", SUBMIT_FAILURE_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }
@@ -227,7 +191,6 @@ export function useContactForm() {
     callbackInputProps: CALLBACK_INPUT_PROPS[contactMethod],
     callbackMaxLength: CONTACT_CALLBACK_MAX_LENGTH,
     fieldErrors,
-    toast,
     isSubmitting,
     isSubmitDisabled: isSubmitting || isClosing,
     handleClose,
