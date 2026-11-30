@@ -177,6 +177,8 @@
 }
 
 .mapMessage span:last-child {
+  /* 안내 문구의 줄바꿈(\n)을 그대로 보여준다. */
+  white-space: pre-line;
   font-size: 14px;
   line-height: 1.6;
 }
@@ -248,6 +250,8 @@
 }
 
 .guideCard p {
+  /* 안내 문구의 줄바꿈(\n)을 그대로 보여준다. */
+  white-space: pre-line;
   margin-top: 8px;
   color: #65766d;
   font-size: 13px;
@@ -273,6 +277,8 @@
 }
 
 .locationMessage {
+  /* 안내 문구의 줄바꿈(\n)을 그대로 보여준다. */
+  white-space: pre-line;
   max-width: 310px;
   padding: 11px 14px;
   border: 1px solid #d7eee1;

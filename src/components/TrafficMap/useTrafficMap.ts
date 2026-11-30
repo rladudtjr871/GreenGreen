@@ -16,12 +16,14 @@ import {
   SEOUL_LEGAL_CODE_PREFIX,
   TRASH_BIN_QUERY_MIN_ZOOM,
 } from "@/constants/map";
+import { USER_ERROR_MESSAGE } from "@/constants/messages";
 import { SIGNAL_STALE_AFTER_MS } from "@/constants/signal";
 import {
   fetchIntersections,
   fetchPedestrianSignal,
   fetchRestrooms,
   fetchTrashBins,
+  toUserErrorMessage,
 } from "@/services/greenGreenApi";
 import type { Intersection } from "@/types/intersection";
 import type {
@@ -51,14 +53,10 @@ type ServiceAreaStatus =
 
 const NAVER_MAP_CLIENT_ID = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
 const TRASH_BIN_DATA_VERSION = "v1" as const;
-const MISSING_CLIENT_ID_MESSAGE =
-  "NEXT_PUBLIC_NAVER_MAP_CLIENT_ID 환경변수를 설정해 주세요.";
 
-const LOCATION_ERROR_MESSAGES: Record<number, string> = {
-  1: "위치 권한이 필요합니다. 브라우저 설정에서 위치 권한을 허용해 주세요.",
-  2: "현재 위치를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-  3: "위치 확인 시간이 초과되었습니다. 다시 시도해 주세요.",
-};
+/** 위치 권한 거부(code 1) 안내다. 사용자가 직접 설정을 바꿔야 하므로 공통 오류 문구 대신 그대로 보여준다. */
+const LOCATION_PERMISSION_DENIED_MESSAGE =
+  "위치 권한이 필요합니다. 브라우저 설정에서 위치 권한을 허용해 주세요.";
 
 /** 방향 각도를 0~360도 범위로 정규화한다. */
 function normalizeHeading(heading: number): number {
@@ -167,7 +165,7 @@ export function useTrafficMap() {
     NAVER_MAP_CLIENT_ID ? "loading" : "error",
   );
   const [mapErrorMessage, setMapErrorMessage] = useState(
-    NAVER_MAP_CLIENT_ID ? "" : MISSING_CLIENT_ID_MESSAGE,
+    NAVER_MAP_CLIENT_ID ? "" : USER_ERROR_MESSAGE,
   );
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [activeLayer, setActiveLayer] = useState<MapLayer>("signals");
@@ -309,6 +307,8 @@ export function useTrafficMap() {
     const regionCache = new Map<string, MapRegion | null>();
 
     if (!NAVER_MAP_CLIENT_ID) {
+      // 설정 누락은 화면에 공통 문구만 보여주고 원인은 콘솔로 확인한다.
+      console.error("NEXT_PUBLIC_NAVER_MAP_CLIENT_ID is not configured.");
       return;
     }
 
@@ -431,12 +431,10 @@ export function useTrafficMap() {
           return;
         }
 
+        // SDK 로딩 실패 같은 상세 원인은 콘솔에만 남기고 화면에는 공통 문구를 보여준다.
+        console.error("Map initialization failed.", error);
         setMapStatus("error");
-        setMapErrorMessage(
-          error instanceof Error
-            ? error.message
-            : "지도를 불러오는 중 문제가 발생했습니다.",
-        );
+        setMapErrorMessage(USER_ERROR_MESSAGE);
       }
     };
 
@@ -645,7 +643,8 @@ export function useTrafficMap() {
     // 위치 권한을 요청한 뒤 지도가 없어 결과를 쓰지 못하는 상황을 피한다.
     if (!navigator.geolocation) {
       setLocationStatus("error");
-      setLocationMessage("이 브라우저는 현재 위치 기능을 지원하지 않습니다.");
+      console.error("Geolocation is not supported in this browser.");
+      setLocationMessage(USER_ERROR_MESSAGE);
       return;
     }
 
@@ -672,9 +671,14 @@ export function useTrafficMap() {
       controller.clearCurrentLocation();
       updateLocationMode("inactive");
       setLocationStatus("error");
+      // 권한 거부는 사용자가 직접 해결해야 하므로 안내를 보여주고, 나머지는 공통 문구로 보여준다.
+      // 좌표는 남기지 않고 실패 코드만 콘솔에 기록한다.
+      if (code !== 1) {
+        console.error("Geolocation failed.", { code });
+      }
+
       setLocationMessage(
-        LOCATION_ERROR_MESSAGES[code] ??
-          "현재 위치를 확인하는 중 문제가 발생했습니다.",
+        code === 1 ? LOCATION_PERMISSION_DENIED_MESSAGE : USER_ERROR_MESSAGE,
       );
     };
 
@@ -743,16 +747,19 @@ export function useTrafficMap() {
   const intersections = intersectionsQuery.data ?? [];
   const trashBins = trashBinsQuery.data ?? [];
   const restrooms = restroomsQuery.data ?? [];
-  const intersectionErrorMessage =
-    intersectionsQuery.error instanceof Error
-      ? intersectionsQuery.error.message
-      : "";
-  const signalErrorMessage =
-    signalQuery.error instanceof Error ? signalQuery.error.message : "";
-  const trashBinErrorMessage =
-    trashBinsQuery.error instanceof Error ? trashBinsQuery.error.message : "";
-  const restroomErrorMessage =
-    restroomsQuery.error instanceof Error ? restroomsQuery.error.message : "";
+  // 조회 오류의 상세 원인은 화면에 보여주지 않고 공통 문구로 바꾼다.
+  const intersectionErrorMessage = intersectionsQuery.error
+    ? toUserErrorMessage(intersectionsQuery.error)
+    : "";
+  const signalErrorMessage = signalQuery.error
+    ? toUserErrorMessage(signalQuery.error)
+    : "";
+  const trashBinErrorMessage = trashBinsQuery.error
+    ? toUserErrorMessage(trashBinsQuery.error)
+    : "";
+  const restroomErrorMessage = restroomsQuery.error
+    ? toUserErrorMessage(restroomsQuery.error)
+    : "";
 
   let guide = {
     eyebrow: `ZOOM! ZOOM!`,
