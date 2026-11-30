@@ -14,7 +14,6 @@ export function ContactForm() {
     callbackInputProps,
     callbackMaxLength,
     fieldErrors,
-    toast,
     isSubmitting,
     isSubmitDisabled,
     handleClose,
@@ -142,30 +141,6 @@ export function ContactForm() {
           답변이 필요하면 연락처를 남겨주세요. 남겨주신 연락처는 문의 답변에만 사용합니다.
         </p>
       </section>
-
-      <div className={styles.toastRegion} aria-live="polite" aria-atomic="true">
-        {toast && (
-          <p
-            className={`${styles.toast} ${
-              toast.type === "success" ? styles.toastSuccess : styles.toastError
-            }`}
-            role={toast.type === "error" ? "alert" : "status"}
-          >
-            <span className={styles.toastIcon} aria-hidden="true">
-              {toast.type === "success" ? (
-                <svg viewBox="0 0 24 24">
-                  <path d="m6.5 12.5 3.5 3.5 7.5-8" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 7v6.5M12 17v.01" />
-                </svg>
-              )}
-            </span>
-            <span className={styles.toastMessage}>{toast.message}</span>
-          </p>
-        )}
-      </div>
     </main>
   );
 }
