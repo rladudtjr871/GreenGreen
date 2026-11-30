@@ -35,6 +35,7 @@ export function SignalCard({
   onAutoRefresh,
 }: SignalCardProps) {
   const {
+    skeletonRowKeys,
     directions,
     isStale,
     updatedTime,
@@ -90,9 +91,23 @@ export function SignalCard({
       </div>
 
       {isLoading && (
-        <p className={styles.stateMessage} role="status">
-          신호정보를 불러오고 있습니다.
-        </p>
+        <div className={styles.skeleton} role="status">
+          <span className={styles.visuallyHidden}>신호정보를 불러오고 있습니다.</span>
+          <ul className={styles.signalList} aria-hidden="true">
+            {skeletonRowKeys.map((key) => (
+              <li key={key} className={`${styles.signalItem} ${styles.skeletonItem}`}>
+                <span className={`${styles.skeletonBlock} ${styles.skeletonLight}`} />
+                <span className={`${styles.skeletonBlock} ${styles.skeletonLabel}`} />
+                <span className={`${styles.skeletonBlock} ${styles.skeletonTime}`} />
+                <span className={`${styles.skeletonBlock} ${styles.skeletonState}`} />
+              </li>
+            ))}
+          </ul>
+          <span
+            className={`${styles.skeletonBlock} ${styles.skeletonUpdatedAt}`}
+            aria-hidden="true"
+          />
+        </div>
       )}
 
       {!isLoading && errorMessage && (
