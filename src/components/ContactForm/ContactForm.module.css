@@ -249,8 +249,8 @@
 .toast {
   max-width: min(360px, 100%);
   padding: 15px 20px;
+  border: 1.5px solid transparent;
   border-radius: 16px;
-  color: #fff;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.55;
@@ -259,24 +259,25 @@
   /* 문구 안의 줄바꿈(\n)을 그대로 보여준다. */
   white-space: pre-line;
   word-break: keep-all;
-  box-shadow: 0 16px 40px rgba(20, 41, 30, 0.16);
+  box-shadow: 0 12px 32px rgba(20, 41, 30, 0.1);
+  /* 내부를 많이 비치게 두는 대신 뒤쪽을 흐리게 해 겹친 글자 위에서도 문구가 읽히게 한다. */
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   animation: toastIn 0.18s ease-out;
 }
 
-/* 배경이 살짝 비치도록 반투명하게 두고, 흐림 효과로 뒤 글자와 겹쳐도 읽히게 한다. */
-.toastSuccess,
-.toastError {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
+/* 테두리에 상태 색을 주고 내부는 옅게 비치게 한다.
+   내부가 밝아져 흰 글자는 읽기 어려우므로 글자는 같은 계열의 진한 색을 쓴다. */
 .toastSuccess {
-  background: rgba(3, 169, 77, 0.82);
+  border-color: #03a94d;
+  color: #0b6b35;
+  background: rgba(3, 169, 77, 0.1);
 }
 
 .toastError {
-  background: rgba(209, 67, 67, 0.82);
-  box-shadow: 0 16px 40px rgba(120, 30, 30, 0.18);
+  border-color: #d14343;
+  color: #a12f2f;
+  background: rgba(209, 67, 67, 0.1);
 }
 
 @keyframes toastIn {
