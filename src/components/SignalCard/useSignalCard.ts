@@ -7,6 +7,7 @@ import {
   SIGNAL_STALE_AFTER_MS,
   SIGNAL_STALE_REFRESH_LEAD_MS,
   SIGNAL_ZERO_INITIAL_REFRESH_DELAY_MS,
+  SIGNAL_WALK_BLINK_THRESHOLD_SECONDS,
   SIGNAL_ZERO_RETRY_DELAY_MS,
 } from "@/constants/signal";
 import type {
@@ -19,7 +20,8 @@ const SKELETON_ROW_KEYS = ["first", "second", "third"] as const;
 
 const STATE_LABELS: Record<PedestrianSignalState, string> = {
   walk: "보행 가능",
-  clearance: "곧 종료",
+  // 종료 임박 상태도 남은 시간(초)으로 충분히 알 수 있어 별도 문구 없이 보행 신호로 표시한다.
+  clearance: "보행 가능",
   stop: "정지",
   unknown: "정보 없음",
 };
@@ -193,11 +195,26 @@ export function useSignalCard(
           ? null
           : Math.max(0, direction.remainingSeconds - elapsedSeconds);
 
-      // 3. 오래된 데이터는 방향별 원래 상태와 관계없이 정보 없음으로 바꾼다.
+      // 3. 종료 임박(clearance)은 실제 보행 신호등처럼 초록불로 표시한다.
+      // 한국 보행 신호등에는 노란불이 없어 별도 색을 쓰면 실제 신호와 달라 혼란을 주기 때문이다.
+      const displayState =
+        direction.state === "clearance" ? ("walk" as const) : direction.state;
+
+      // 4. 초록불은 종료 임박 상태이거나 남은 시간이 기준 이하일 때 깜빡인다.
+      // 실제 신호등의 초록불 점멸처럼 곧 빨간불로 바뀐다는 것을 한눈에 알리기 위함이다.
+      const isBlinking =
+        !isStale &&
+        (direction.state === "clearance" ||
+          (direction.state === "walk" &&
+            remainingSeconds !== null &&
+            remainingSeconds <= SIGNAL_WALK_BLINK_THRESHOLD_SECONDS));
+
+      // 5. 오래된 데이터는 방향별 원래 상태와 관계없이 정보 없음으로 바꾼다.
       // 지연된 보행 가능 신호를 현재 신호로 오인하는 상황을 막기 위한 안전 처리다.
       return {
         ...direction,
-        state: isStale ? ("unknown" as const) : direction.state,
+        state: isStale ? ("unknown" as const) : displayState,
+        isBlinking,
         stateLabel: isStale ? STATE_LABELS.unknown : STATE_LABELS[direction.state],
         remainingLabel:
           isStale || remainingSeconds === null

@@ -134,7 +134,9 @@ export function SignalCard({
                   }`}
                 >
                   <span
-                    className={`${styles.signalLight} ${styles[direction.state]}`}
+                    className={`${styles.signalLight} ${styles[direction.state]} ${
+                      direction.isBlinking ? styles.blinking : ""
+                    }`}
                     aria-hidden="true"
                   />
                   <span

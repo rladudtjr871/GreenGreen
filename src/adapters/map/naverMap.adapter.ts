@@ -44,7 +44,8 @@ const SIGNAL_GROUP_CROSSWALK_LAYOUTS: Record<
 
 const SIGNAL_MARKER_STATE_COLORS: Record<PedestrianSignalState, string> = {
   walk: "#05bb55",
-  clearance: "#f0a51b",
+  // 종료 임박도 실제 보행 신호등처럼 초록으로 표시한다.
+  clearance: "#05bb55",
   stop: "#ed5e5e",
   unknown: "#b8c1bc",
 };
@@ -294,7 +295,7 @@ function createIntersectionMarkerContent(
       const layout = SIGNAL_GROUP_CROSSWALK_LAYOUTS[direction];
       const color = SIGNAL_MARKER_STATE_COLORS[state];
       const glow =
-        state === "walk"
+        state === "walk" || state === "clearance"
           ? "0 0 0 3px rgba(5,187,85,.2),0 0 12px rgba(5,187,85,.75)"
           : "0 2px 5px rgba(20,49,34,.22)";
 
