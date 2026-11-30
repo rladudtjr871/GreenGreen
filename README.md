@@ -224,6 +224,9 @@ API_ACCESS_TOKEN_SECRET=your_random_secret
 # 선택 사항: latest(기본값) 또는 legacy
 TDATA_INTERSECTION_SOURCE=latest
 
+# 선택 사항: Sentry 서버 오류 수집 DSN — 서버에서만 사용, 없으면 서버 로그에만 기록
+SENTRY_DSN=https://your_key@your_org.ingest.sentry.io/your_project_id
+
 # 선택 사항: Open Graph 공유 이미지의 기준 URL
 NEXT_PUBLIC_SITE_URL=https://your-domain.example
 ```
