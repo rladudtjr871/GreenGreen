@@ -151,7 +151,18 @@ export function ContactForm() {
             }`}
             role={toast.type === "error" ? "alert" : "status"}
           >
-            {toast.message}
+            <span className={styles.toastIcon} aria-hidden="true">
+              {toast.type === "success" ? (
+                <svg viewBox="0 0 24 24">
+                  <path d="m6.5 12.5 3.5 3.5 7.5-8" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 7v6.5M12 17v.01" />
+                </svg>
+              )}
+            </span>
+            <span className={styles.toastMessage}>{toast.message}</span>
           </p>
         )}
       </div>
