@@ -8,6 +8,10 @@ import {
   SITE_TITLE,
 } from "@/constants/site";
 
+// Pretendard 가변 폰트를 직접 제공한다.
+// 글자 범위별로 나뉜 파일(unicode-range)이라 브라우저는 화면에 쓰인 글자 묶음만 내려받는다.
+// 외부 CDN을 쓰지 않아 폰트 요청으로 사용자 정보가 외부에 전달되지 않는다.
+import "./fonts/pretendard/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
 const SHARE_IMAGE_PATH = "/images/greengreen-share.png";
