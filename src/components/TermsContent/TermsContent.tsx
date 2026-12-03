@@ -35,11 +35,13 @@ export function TermsContent() {
         </header>
 
         <div className={styles.content}>
-          <p>
-            GreenGreen은 {TDATA_AUTHOR}가 {TDATA_PLATFORM_NAME}에서 제공하는
-            공공데이터를 이용한 개인 개발 서비스입니다. 본 서비스는{" "}
-            {TDATA_AUTHOR} 및 {TDATA_PLATFORM_NAME}와 무관하며, 공식 서비스가
-            아닙니다.
+          <p className={styles.notice}>
+            GreenGreen은 {TDATA_AUTHOR}가{" "}
+            <span className={styles.noWrap}>{TDATA_PLATFORM_NAME}</span>에서
+            제공하는 공공데이터를 이용한 개인 개발 서비스입니다. 본 서비스는{" "}
+            {TDATA_AUTHOR} 및{" "}
+            <span className={styles.noWrap}>{TDATA_PLATFORM_NAME}</span>와
+            무관하며, 공식 서비스가 아닙니다.
           </p>
 
           <section className={styles.section} aria-labelledby="terms-source">
