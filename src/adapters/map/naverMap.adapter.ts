@@ -1,7 +1,4 @@
-import {
-  CURRENT_LOCATION_ZOOM,
-  DEFAULT_MAP_ZOOM,
-} from "@/constants/map";
+import { DEFAULT_MAP_ZOOM } from "@/constants/map";
 import type { Intersection } from "@/types/intersection";
 import type { MapCoordinate, MapRegion, MapViewport } from "@/types/map";
 import type {
@@ -196,22 +193,10 @@ type NaverWindow = Window &
   };
 
 export type NaverMapController = {
-  /** 지도를 지정 좌표로 이동하고 현재 위치 마커를 갱신한다. */
-  moveTo: (
-    coordinate: MapCoordinate,
-    updateZoom?: boolean,
-    heading?: number | null,
-  ) => void;
-  /** 현재 위치를 유지한 채 마커의 방향 표현만 갱신한다. */
-  setCurrentLocationHeading: (heading: number | null) => void;
-  /** 현재 위치 마커를 지도에서 제거한다. */
-  clearCurrentLocation: () => void;
   /** SDK 좌표를 프로젝트의 현재 화면 범위와 줌 타입으로 반환한다. */
   getViewport: () => MapViewport;
   /** 지도 이동이 끝난 시점을 구독하며 반환 함수로 구독을 해제한다. */
   onIdle: (listener: () => void) => () => void;
-  /** 사용자가 지도를 직접 이동하거나 확대·축소한 시점을 구독한다. */
-  onUserMove: (listener: () => void) => () => void;
   /** 현재 조회 범위의 교차로 마커와 선택 상태를 지도에 동기화한다. */
   setIntersections: (
     intersections: Intersection[],
@@ -341,29 +326,6 @@ function createRestroomMarkerContent(isSelected: boolean): string {
   return `<div aria-hidden="true" style="display:grid;width:${size}px;height:${size}px;place-items:center;border:3px solid white;border-radius:11px;background:${background};box-shadow:0 5px 14px rgba(28,64,99,.32)"><svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="white"><circle cx="6.5" cy="4.5" r="2.2"></circle><path d="M3.2 9.2c0-1.5 1.2-2.7 2.7-2.7h1.2c1.5 0 2.7 1.2 2.7 2.7v3.9H8.5V21h-4v-7.9H3.2V9.2Z"></path><circle cx="17.5" cy="4.5" r="2.2"></circle><path d="M14.8 9.1c.2-1.5 1.3-2.6 2.7-2.6s2.5 1.1 2.7 2.6l1.1 7h-2V21h-3.6v-4.9h-2l1.1-7Z"></path><rect x="11.35" y="3" width="1.3" height="18" rx=".65" opacity=".72"></rect></svg></div>`;
 }
 
-/** 기기 방향을 표시하는 현재 위치 마커 HTML을 생성한다. */
-function createCurrentLocationMarkerContent(
-  heading: number | null | undefined,
-): string {
-  // 1. 방향값을 0~360도 범위로 정규화한다.
-  // 센서에 따라 음수나 360도 이상의 값이 들어와도 레이더 영역이 같은 방향을 가리키게 한다.
-  const normalizedHeading =
-    typeof heading === "number" && Number.isFinite(heading)
-      ? ((heading % 360) + 360) % 360
-      : null;
-
-  // 2. 마커 크기와 중심점은 방향 유무와 관계없이 고정한다.
-  // 방향 센서가 잠시 값을 주지 않아도 현재 위치 점이 지도 위에서 튀지 않도록 하기 위함이다.
-  const headingSector =
-    normalizedHeading === null
-      ? ""
-      : `<g transform="rotate(${normalizedHeading} 36 36)"><path d="M36 36 13 7A38 38 0 0 1 59 7Z" fill="url(#current-location-heading-gradient)" stroke="rgba(3,199,90,.18)" stroke-width="1"></path></g>`;
-
-  // 3. 반투명 부채꼴을 먼저 그리고 기존 원형 위치 핀을 그 위에 유지한다.
-  // 사용자는 위치와 시야 방향을 동시에 확인할 수 있고, 방향값이 없으면 원형 핀만 보인다.
-  return `<div aria-hidden="true" style="width:72px;height:72px;pointer-events:none"><svg width="72" height="72" viewBox="0 0 72 72" overflow="visible"><defs><linearGradient id="current-location-heading-gradient" x1="36" y1="36" x2="36" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#03c75a" stop-opacity=".42"></stop><stop offset="1" stop-color="#03c75a" stop-opacity=".06"></stop></linearGradient></defs>${headingSector}<circle cx="36" cy="36" r="11" fill="white" style="filter:drop-shadow(0 2px 5px rgba(0,0,0,.28))"></circle><circle cx="36" cy="36" r="7" fill="#03c75a"></circle></svg></div>`;
-}
-
 /** NAVER Maps SDK 스크립트를 한 번만 로드하고 준비된 SDK를 반환한다. */
 export function loadNaverMapsSdk(clientId: string): Promise<NaverMapsSdk> {
   // 1. Geocoder까지 로드된 SDK가 있으면 같은 전역 객체를 재사용한다.
@@ -449,7 +411,6 @@ export function createNaverMap(
     mapDataControl: true,
   });
 
-  let currentLocationMarker: NaverMarker | null = null;
   let intersectionMarkers: Array<{
     marker: NaverMarker;
     clickListener: NaverEventListener;
@@ -465,12 +426,6 @@ export function createNaverMap(
     clickListener: NaverEventListener;
     restroom: Restroom;
   }>();
-
-  /** 현재 위치 마커를 지도에서 제거한다. */
-  const clearCurrentLocationMarker = () => {
-    currentLocationMarker?.setMap(null);
-    currentLocationMarker = null;
-  };
 
   /** 교차로 마커와 클릭 리스너를 모두 제거한다. */
   const clearIntersectionMarkers = () => {
@@ -594,52 +549,6 @@ export function createNaverMap(
   };
 
   return {
-    moveTo(coordinate, updateZoom = true, heading = null) {
-      // 1. 프로젝트 좌표를 NAVER 좌표로 변환한 뒤 지도를 이동한다.
-      const position = new sdk.LatLng(
-        coordinate.latitude,
-        coordinate.longitude,
-      );
-
-      map.setCenter(position);
-
-      // 2. 최초 현재 위치 이동에서만 권장 줌을 적용한다.
-      // 위치 고정 중 GPS가 갱신될 때 사용자가 보고 있던 줌이 반복해서 초기화되지 않게 한다.
-      if (updateZoom) {
-        map.setZoom(CURRENT_LOCATION_ZOOM, true);
-      }
-
-      // 3. 이전 현재 위치 마커를 제거한 뒤 새 위치에 하나만 표시한다.
-      // 위치 요청을 반복해도 마커가 지도에 쌓이지 않게 하기 위함이다.
-      clearCurrentLocationMarker();
-      currentLocationMarker = new sdk.Marker({
-        map,
-        position,
-        title: "현재 위치",
-        icon: {
-          content: createCurrentLocationMarkerContent(heading),
-          anchor: new sdk.Point(36, 36),
-        },
-        // 신호등과 겹쳐도 선택을 방해하지 않도록 클릭 대상과 표시 순위에서 제외한다.
-        clickable: false,
-        zIndex: 30,
-      });
-    },
-    setCurrentLocationHeading(heading) {
-      if (!currentLocationMarker) {
-        return;
-      }
-
-      // 1. 좌표나 지도 중심은 건드리지 않고 마커 아이콘만 회전시킨다.
-      // 방향 센서의 잦은 이벤트가 불필요한 지도 이동으로 이어지지 않게 한다.
-      currentLocationMarker.setIcon({
-        content: createCurrentLocationMarkerContent(heading),
-        anchor: new sdk.Point(36, 36),
-      });
-    },
-    clearCurrentLocation() {
-      clearCurrentLocationMarker();
-    },
     getViewport() {
       // SDK 경계 객체를 즉시 프로젝트 타입으로 변환해 외부로 노출하지 않는다.
       const bounds = map.getBounds();
@@ -659,31 +568,6 @@ export function createNaverMap(
     onIdle(listener) {
       const eventListener = sdk.Event.addListener(map, "idle", listener);
       return () => sdk.Event.removeListener(eventListener);
-    },
-    onUserMove(listener) {
-      // 1. 사용자 지도 조작을 훅에 그대로 전달한다.
-      // 위치 모드에 따른 처리 여부는 훅이 판단하므로 어댑터는 SDK 이벤트 중계만 맡는다.
-      // touchmove처럼 반복되는 이벤트도 전달되므로 훅의 처리는 중복 호출에 안전해야 한다.
-      /** 사용자 지도 조작 이벤트를 훅의 listener로 전달한다. */
-      const handleUserMove = () => {
-        listener();
-      };
-      const eventListeners = ["dragstart", "touchmove", "pinchstart"].map(
-        (eventName) => sdk.Event.addListener(map, eventName, handleUserMove),
-      );
-
-      // 2. SDK 지도 이벤트에서 구분하기 어려운 휠·더블클릭 확대도 DOM 입력 시점에 감지한다.
-      // 프로그램이 위치를 따라가며 setCenter를 호출하는 동작은 사용자 조작으로 오인하지 않는다.
-      container.addEventListener("wheel", handleUserMove, { passive: true });
-      container.addEventListener("dblclick", handleUserMove);
-
-      return () => {
-        eventListeners.forEach((eventListener) => {
-          sdk.Event.removeListener(eventListener);
-        });
-        container.removeEventListener("wheel", handleUserMove);
-        container.removeEventListener("dblclick", handleUserMove);
-      };
     },
     setIntersections(
       intersections,
@@ -853,7 +737,6 @@ export function createNaverMap(
       clearIntersectionMarkers();
       clearTrashBinMarkers();
       clearRestroomMarkers();
-      clearCurrentLocationMarker();
       map.destroy?.();
     },
   };

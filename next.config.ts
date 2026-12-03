@@ -4,6 +4,18 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
+  /** 모든 응답에 공통 보안 헤더를 붙인다. */
+  async headers() {
+    // 현재 위치 기능을 제공하지 않으므로 브라우저 위치 권한 요청 자체를 차단한다.
+    // 코드나 외부 스크립트(NAVER SDK 등)가 위치를 요청해도 브라우저가 거부해
+    // 서비스가 기기 위치정보를 수집하지 않는다는 점을 기술적으로 보장한다.
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "Permissions-Policy", value: "geolocation=()" }],
+      },
+    ];
+  },
 };
 
 /** Sentry 빌드 플러그인이 다루는 조직과 프로젝트 slug다. 비밀값이 아니다. */

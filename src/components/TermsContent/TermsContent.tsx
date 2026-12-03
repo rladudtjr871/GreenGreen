@@ -102,9 +102,10 @@ export function TermsContent() {
           <section className={styles.section} aria-labelledby="terms-location">
             <h2 id="terms-location">위치정보 처리</h2>
             <p>
-              현재 위치는 이용자가 위치 버튼을 누를 때만 브라우저에서 확인합니다.
-              위치 좌표 자체는 전송하지 않지만, 주변 정보 조회를 위해 지도 화면
-              범위가 GreenGreen 서버와 지도 제공자(NAVER)에 전송될 수 있습니다.
+              GreenGreen은 이용자의 현재 위치(GPS 등 기기 위치정보)를 확인하거나
+              수집하지 않습니다. 다만 이용자가 직접 움직인 지도 화면의 범위는 주변
+              정보 조회를 위해 GreenGreen 서버와 지도 제공자(NAVER)에 전송될 수
+              있습니다.
             </p>
           </section>
 
