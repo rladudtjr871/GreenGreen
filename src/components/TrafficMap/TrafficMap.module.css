@@ -164,7 +164,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 6px;
   padding: 120px 24px 180px;
   color: #65756c;
   background: linear-gradient(145deg, #f4f8f5, #e7efe9);
@@ -173,13 +173,13 @@
 
 .mapMessage strong {
   color: #1f3529;
-  font-size: 18px;
+  font-size: 15px;
 }
 
 .mapMessage span:last-child {
   /* 안내 문구의 줄바꿈(\n)을 그대로 보여준다. */
   white-space: pre-line;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -190,23 +190,23 @@
 }
 
 .spinner {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 5px;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 4px;
   border: 3px solid #cce9d8;
   border-top-color: #03c75a;
 }
 
 .errorIcon {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
   place-items: center;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   border-radius: 50%;
   color: #b44848;
   background: #fdeaea;
-  font-size: 21px;
+  font-size: 15px;
   font-weight: 800;
 }
 
