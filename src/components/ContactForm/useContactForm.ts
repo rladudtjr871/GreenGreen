@@ -4,17 +4,60 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import {
+  CONTACT_METHOD_LABELS,
+  isContactMethod,
+  validateContactCallback,
+} from "@/services/contact/contactCallback";
+import { showToast } from "@/hooks/useToast";
 import { sendContactInquiry } from "@/services/greenGreenApi";
 import {
+  CONTACT_CALLBACK_MAX_LENGTH,
   CONTACT_MESSAGE_MAX_LENGTH,
+  CONTACT_METHODS,
   CONTACT_TITLE_MAX_LENGTH,
   type ContactFieldErrors,
+  type ContactMethod,
 } from "@/types/contact";
+
+/** 연락 수단별 입력칸 속성이다. 모바일 키보드와 자동완성을 수단에 맞추기 위해 사용한다. */
+const CALLBACK_INPUT_PROPS: Record<
+  ContactMethod,
+  { type: "tel" | "email"; inputMode: "tel" | "email"; autoComplete: string; placeholder: string }
+> = {
+  phone: {
+    type: "tel",
+    inputMode: "tel",
+    autoComplete: "tel",
+    placeholder: "예: 010-1234-5678",
+  },
+  email: {
+    type: "email",
+    inputMode: "email",
+    autoComplete: "email",
+    placeholder: "예: name@example.com",
+  },
+};
+
+/** 문의 등록 성공 시 보여주는 알림 문구다. */
+const SUBMIT_SUCCESS_MESSAGE = "등록에 성공했습니다.";
+
+/** 문의 등록 실패 시 보여주는 알림 문구다. 실패 원인과 관계없이 같은 문구를 사용한다. */
+// 알림 폭이 좁아 문장이 어색하게 끊기지 않도록 두 문장 사이에서 줄을 바꾼다.
+const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다.\n잠시 후 다시 시도해 주세요.";
+
+/** 셀렉트 박스에 표시할 연락 수단 목록이다. */
+const CONTACT_METHOD_OPTIONS = CONTACT_METHODS.map((method) => ({
+  value: method,
+  label: CONTACT_METHOD_LABELS[method],
+}));
 
 /** 문의 제목과 내용의 필수 입력과 길이 제한을 검사한다. */
 function validateContactForm(
   title: string,
   message: string,
+  contactMethod: ContactMethod,
+  callback: string,
 ): ContactFieldErrors {
   const errors: ContactFieldErrors = {};
 
@@ -32,6 +75,14 @@ function validateContactForm(
     errors.message = `문의 내용은 ${CONTACT_MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.`;
   }
 
+  // 3. 답변 연락처는 선택 입력이지만, 입력했다면 고른 수단의 형식과 맞는지 확인한다.
+  // 서버와 같은 검사 함수를 사용해 두 곳의 판단 기준이 어긋나지 않게 한다.
+  const callbackError = validateContactCallback(contactMethod, callback.trim());
+
+  if (callbackError) {
+    errors.callback = callbackError;
+  }
+
   return errors;
 }
 
@@ -40,12 +91,12 @@ export function useContactForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [contactMethod, setContactMethod] = useState<ContactMethod>("phone");
+  const [callback, setCallback] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
-  const [submitMessage, setSubmitMessage] = useState("");
-  const [submitStatus, setSubmitStatus] = useState<
-    "idle" | "success" | "error"
-  >("idle");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 성공 후 화면이 닫히기 전까지 다시 보내지 못하게 막는 상태다.
+  const [isClosing, setIsClosing] = useState(false);
 
   /** 이전 화면이 서비스 내부면 뒤로 가고 아니면 지도 화면으로 이동한다. */
   const handleClose = () => {
@@ -76,44 +127,56 @@ export function useContactForm() {
     setFieldErrors((current) => ({ ...current, message: undefined }));
   };
 
+  /** 선택한 연락 수단을 저장하고 연락처 오류를 지운다. */
+  const handleContactMethodChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    // 허용된 수단만 상태에 반영해 select 값이 조작돼도 잘못된 값이 쓰이지 않게 한다.
+    if (isContactMethod(event.target.value)) {
+      setContactMethod(event.target.value);
+      setFieldErrors((current) => ({ ...current, callback: undefined }));
+    }
+  };
+
+  /** 연락처 입력값을 저장하고 연락처 오류를 지운다. */
+  const handleCallbackChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setCallback(event.target.value);
+    setFieldErrors((current) => ({ ...current, callback: undefined }));
+  };
+
   /** 입력을 검증한 뒤 문의를 전송하고 결과 메시지를 표시한다. */
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     // 1. 현재 입력을 먼저 검사하여 잘못된 문의가 네트워크 요청으로 이어지지 않게 한다.
-    const errors = validateContactForm(title, content);
+    const errors = validateContactForm(title, content, contactMethod, callback);
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {
-      setSubmitStatus("error");
-      setSubmitMessage("입력한 문의 내용을 확인해 주세요.");
+      showToast("error", "입력한 문의 내용을 확인해 주세요.");
       return;
     }
 
     // 2. 전송 중에는 버튼을 잠가 EmailJS에 같은 문의가 중복 등록되지 않게 한다.
     setIsSubmitting(true);
-    setSubmitStatus("idle");
-    setSubmitMessage("");
 
     try {
-      // 3. 앞뒤 공백을 제거한 값만 서버에 전달하고 성공 후 폼을 초기화한다.
-      const message = await sendContactInquiry({
+      // 3. 앞뒤 공백을 제거한 값만 서버에 전달한다.
+      await sendContactInquiry({
         title: title.trim(),
         message: content.trim(),
+        contactMethod,
+        callback: callback.trim(),
       });
 
-      setTitle("");
-      setContent("");
+      // 4. 성공하면 공용 알림을 띄우고 곧바로 문의 화면을 닫는다.
+      // 알림은 앱 맨 위에 떠 있으므로 화면이 지도로 바뀌어도 정해진 시간 동안 유지된다.
+      // 화면이 바뀌기 전까지 보내기 버튼을 잠가 같은 문의가 다시 전송되지 않게 한다.
       setFieldErrors({});
-      setSubmitStatus("success");
-      setSubmitMessage(message);
-    } catch (error) {
-      setSubmitStatus("error");
-      setSubmitMessage(
-        error instanceof Error
-          ? error.message
-          : "문의를 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      );
+      setIsClosing(true);
+      showToast("success", SUBMIT_SUCCESS_MESSAGE);
+      handleClose();
+    } catch {
+      // 5. 실패하면 입력 내용을 그대로 두고 현재 화면에서 다시 시도할 수 있게 한다.
+      showToast("error", SUBMIT_FAILURE_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }
@@ -122,13 +185,19 @@ export function useContactForm() {
   return {
     title,
     content,
+    contactMethod,
+    callback,
+    contactMethodOptions: CONTACT_METHOD_OPTIONS,
+    callbackInputProps: CALLBACK_INPUT_PROPS[contactMethod],
+    callbackMaxLength: CONTACT_CALLBACK_MAX_LENGTH,
     fieldErrors,
-    submitMessage,
-    submitStatus,
     isSubmitting,
+    isSubmitDisabled: isSubmitting || isClosing,
     handleClose,
     handleTitleChange,
     handleContentChange,
+    handleContactMethodChange,
+    handleCallbackChange,
     handleSubmit,
   };
 }

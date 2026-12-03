@@ -21,6 +21,7 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family:
+    "Pretendard Variable",
     Pretendard,
     -apple-system,
     BlinkMacSystemFont,

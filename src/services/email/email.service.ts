@@ -1,3 +1,4 @@
+import { formatContactCallback } from "@/services/contact/contactCallback";
 import type { ContactRequest } from "@/types/contact";
 
 const EMAILJS_ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
@@ -13,7 +14,7 @@ export class EmailServiceError extends Error {
 
 /** 검증된 문의를 EmailJS 고정 템플릿으로 전송한다. */
 export async function sendContactEmail(
-  { title, message }: ContactRequest,
+  { title, message, contactMethod, callback }: ContactRequest,
   origin: string,
 ) {
   // 1. Public Key는 서버 환경변수에서만 읽어 브라우저 번들에 포함되지 않게 한다.
@@ -33,6 +34,7 @@ export async function sendContactEmail(
 
   // 2. 검증이 끝난 문의만 EmailJS 템플릿 변수로 전달한다.
   // 수신 주소는 EmailJS 템플릿에 고정하여 사용자가 임의로 바꾸지 못하게 한다.
+  // 답변 연락처는 본문 변수(callback)로만 넣고 수신자·회신 주소 같은 헤더에는 쓰지 않는다.
   let response: Response;
 
   try {
@@ -46,7 +48,11 @@ export async function sendContactEmail(
         service_id: serviceId,
         template_id: templateId,
         user_id: publicKey,
-        template_params: { title, message },
+        template_params: {
+          title,
+          message,
+          callback: formatContactCallback(contactMethod, callback),
+        },
       }),
       cache: "no-store",
     });

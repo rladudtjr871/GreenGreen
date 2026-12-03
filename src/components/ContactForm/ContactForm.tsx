@@ -8,13 +8,19 @@ export function ContactForm() {
   const {
     title,
     content,
+    contactMethod,
+    callback,
+    contactMethodOptions,
+    callbackInputProps,
+    callbackMaxLength,
     fieldErrors,
-    submitMessage,
-    submitStatus,
     isSubmitting,
+    isSubmitDisabled,
     handleClose,
     handleTitleChange,
     handleContentChange,
+    handleContactMethodChange,
+    handleCallbackChange,
     handleSubmit,
   } = useContactForm();
 
@@ -40,7 +46,7 @@ export function ContactForm() {
             type="submit"
             form="contact-form"
             className={styles.submitButton}
-            disabled={isSubmitting}
+            disabled={isSubmitDisabled}
           >
             {isSubmitting ? "전송 중" : "보내기"}
           </button>
@@ -49,8 +55,8 @@ export function ContactForm() {
         <div className={styles.intro}>
           <p>GreenGreen을 사용하며 발견한 문제나 의견을 남겨주세요.</p>
           <span>
-            보내주신 내용은 서비스 개선 목적으로만 사용합니다. 연락처 등
-            개인정보는 가급적 입력하지 마세요.
+            보내주신 내용은 서비스 개선과 문의 답변에만 사용합니다. 문의 내용에는
+            개인정보를 가급적 입력하지 마세요.
           </span>
         </div>
 
@@ -79,6 +85,41 @@ export function ContactForm() {
             )}
           </label>
 
+          <div className={styles.field}>
+            <span id="contact-callback-label" className={styles.label}>
+              답변 받을 연락처 <span className={styles.optional}>(선택)</span>
+            </span>
+            <div className={styles.callbackRow}>
+              <select
+                value={contactMethod}
+                onChange={handleContactMethodChange}
+                aria-label="연락 방법"
+              >
+                {contactMethodOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                {...callbackInputProps}
+                value={callback}
+                onChange={handleCallbackChange}
+                maxLength={callbackMaxLength}
+                aria-labelledby="contact-callback-label"
+                aria-invalid={Boolean(fieldErrors.callback)}
+                aria-describedby={
+                  fieldErrors.callback ? "contact-callback-error" : undefined
+                }
+              />
+            </div>
+            {fieldErrors.callback && (
+              <span id="contact-callback-error" className={styles.fieldError}>
+                {fieldErrors.callback}
+              </span>
+            )}
+          </div>
+
           <label className={`${styles.field} ${styles.contentField}`}>
             <span className={styles.label}>내용</span>
             <textarea
@@ -99,19 +140,8 @@ export function ContactForm() {
           </label>
         </form>
 
-        <p
-          className={`${styles.notice} ${
-            submitStatus === "success"
-              ? styles.noticeSuccess
-              : submitStatus === "error"
-                ? styles.noticeError
-                : ""
-          }`}
-          role={submitStatus === "error" ? "alert" : "status"}
-          aria-live="polite"
-        >
-          {submitMessage ||
-            "보내주신 문의는 확인 후 서비스 개선에 반영하며 별도 답변은 제공되지 않습니다."}
+        <p className={styles.notice}>
+          답변이 필요하면 연락처를 남겨주세요. 남겨주신 연락처는 문의 답변에만 사용합니다.
         </p>
       </section>
     </main>

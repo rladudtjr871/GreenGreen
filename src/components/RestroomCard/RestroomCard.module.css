@@ -112,6 +112,10 @@
     right: 12px;
     bottom: 16px;
     left: 12px;
+    /* 둥근 화면·홈 인디케이터 영역만큼 띄운다. env()를 모르는 브라우저는 위 값을 그대로 쓴다. */
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
     width: auto;
     max-height: min(56dvh, 520px);
     padding: 16px;

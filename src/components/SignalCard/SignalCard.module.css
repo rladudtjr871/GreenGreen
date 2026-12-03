@@ -131,9 +131,19 @@
   box-shadow: 0 0 0 3px rgba(5, 187, 85, 0.14);
 }
 
-.clearance {
-  background: #f0a51b;
-  box-shadow: 0 0 0 3px rgba(240, 165, 27, 0.14);
+/* 남은 시간이 얼마 없는 초록불은 실제 보행 신호등의 점멸처럼 깜빡인다. */
+.blinking {
+  animation: signalBlink 1s steps(1, end) infinite;
+}
+
+@keyframes signalBlink {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.15;
+  }
 }
 
 .stop {
@@ -213,6 +223,10 @@
     right: 12px;
     bottom: 16px;
     left: 12px;
+    /* 둥근 화면·홈 인디케이터 영역만큼 띄운다. env()를 모르는 브라우저는 위 값을 그대로 쓴다. */
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
     width: auto;
     padding: 16px;
     border-radius: 19px;
@@ -223,8 +237,84 @@
   }
 }
 
+/* 신호 최초 조회 중에는 실제 신호 목록과 같은 모양의 자리 표시를 보여준다.
+   응답이 오면 같은 자리에 내용이 채워져 카드 높이가 크게 흔들리지 않게 하기 위함이다. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeletonItem {
+  background: #f7f9f8;
+}
+
+.skeletonBlock {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0e8e3 0%, #eff4f1 50%, #e0e8e3 100%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonLight {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.skeletonLabel {
+  width: 72%;
+}
+
+.skeletonTime {
+  width: 36px;
+  height: 12px;
+}
+
+.skeletonState {
+  width: 40px;
+  justify-self: end;
+}
+
+.skeletonUpdatedAt {
+  width: 84px;
+  height: 8px;
+  margin-top: 12px;
+  align-self: flex-end;
+}
+
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* 화면에는 보이지 않지만 화면 낭독기는 로딩 안내를 읽도록 남겨둔다. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .refreshIconRefreshing {
+    animation: none;
+  }
+
+  .skeletonBlock {
+    animation: none;
+  }
+
+  /* 깜빡임을 끄고 원래 초록색 그대로 보여준다. 종료 시점은 남은 시간(초)으로 안내된다. */
+  .blinking {
     animation: none;
   }
 }
