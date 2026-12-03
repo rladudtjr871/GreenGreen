@@ -10,6 +10,7 @@ import {
   sendContactEmail,
 } from "@/services/email/email.service";
 import {
+  CONTACT_CALLBACK_ENABLED,
   CONTACT_MESSAGE_MAX_LENGTH,
   CONTACT_TITLE_MAX_LENGTH,
   type ContactFieldErrors,
@@ -36,9 +37,12 @@ function validateContactRequest(value: unknown): {
   const message = isRecord(value) && typeof value.message === "string"
     ? value.message.trim()
     : "";
-  const callback = isRecord(value) && typeof value.callback === "string"
-    ? value.callback.trim()
-    : "";
+  // 연락처 기능이 꺼져 있으면 요청에 값이 있어도 버린다.
+  // 화면에서 숨겨도 API를 직접 호출하면 보낼 수 있으므로, 개인정보를 받지 않도록 서버에서 한 번 더 막는다.
+  const callback =
+    CONTACT_CALLBACK_ENABLED && isRecord(value) && typeof value.callback === "string"
+      ? value.callback.trim()
+      : "";
   const contactMethod = isRecord(value) ? value.contactMethod : undefined;
 
   // 2. 필수 입력과 길이 제한을 서버에서 다시 검사한다.

@@ -12,6 +12,7 @@ import {
 import { showToast } from "@/hooks/useToast";
 import { sendContactInquiry } from "@/services/greenGreenApi";
 import {
+  CONTACT_CALLBACK_ENABLED,
   CONTACT_CALLBACK_MAX_LENGTH,
   CONTACT_MESSAGE_MAX_LENGTH,
   CONTACT_METHODS,
@@ -45,6 +46,16 @@ const SUBMIT_SUCCESS_MESSAGE = "등록에 성공했습니다.";
 /** 문의 등록 실패 시 보여주는 알림 문구다. 실패 원인과 관계없이 같은 문구를 사용한다. */
 // 알림 폭이 좁아 문장이 어색하게 끊기지 않도록 두 문장 사이에서 줄을 바꾼다.
 const SUBMIT_FAILURE_MESSAGE = "등록에 실패했습니다.\n잠시 후 다시 시도해 주세요.";
+
+/** 문의 화면 상단에 표시하는 개인정보 이용 안내 문구다. 연락처 기능 사용 여부에 따라 달라진다. */
+const INTRO_NOTICE = CONTACT_CALLBACK_ENABLED
+  ? "보내주신 내용은 서비스 개선과 문의 답변에만 사용합니다. 문의 내용에는 개인정보를 가급적 입력하지 마세요."
+  : "보내주신 내용은 서비스 개선 목적으로만 사용합니다. 연락처 등 개인정보는 입력하지 마세요.";
+
+/** 문의 화면 하단에 표시하는 답변 안내 문구다. 연락처 기능 사용 여부에 따라 달라진다. */
+const FOOTER_NOTICE = CONTACT_CALLBACK_ENABLED
+  ? "답변이 필요하면 연락처를 남겨주세요. 남겨주신 연락처는 문의 답변에만 사용합니다."
+  : "보내주신 문의는 확인 후 서비스 개선에 반영하며 별도 답변은 제공되지 않습니다.";
 
 /** 셀렉트 박스에 표시할 연락 수단 목록이다. */
 const CONTACT_METHOD_OPTIONS = CONTACT_METHODS.map((method) => ({
@@ -164,7 +175,8 @@ export function useContactForm() {
         title: title.trim(),
         message: content.trim(),
         contactMethod,
-        callback: callback.trim(),
+        // 연락처 기능이 꺼져 있으면 입력 상태와 무관하게 빈 값만 보낸다.
+        callback: CONTACT_CALLBACK_ENABLED ? callback.trim() : "",
       });
 
       // 4. 성공하면 공용 알림을 띄우고 곧바로 문의 화면을 닫는다.
@@ -187,6 +199,9 @@ export function useContactForm() {
     content,
     contactMethod,
     callback,
+    isCallbackEnabled: CONTACT_CALLBACK_ENABLED,
+    introNotice: INTRO_NOTICE,
+    footerNotice: FOOTER_NOTICE,
     contactMethodOptions: CONTACT_METHOD_OPTIONS,
     callbackInputProps: CALLBACK_INPUT_PROPS[contactMethod],
     callbackMaxLength: CONTACT_CALLBACK_MAX_LENGTH,

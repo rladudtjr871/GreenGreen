@@ -10,6 +10,9 @@ export function ContactForm() {
     content,
     contactMethod,
     callback,
+    isCallbackEnabled,
+    introNotice,
+    footerNotice,
     contactMethodOptions,
     callbackInputProps,
     callbackMaxLength,
@@ -54,10 +57,7 @@ export function ContactForm() {
 
         <div className={styles.intro}>
           <p>GreenGreen을 사용하며 발견한 문제나 의견을 남겨주세요.</p>
-          <span>
-            보내주신 내용은 서비스 개선과 문의 답변에만 사용합니다. 문의 내용에는
-            개인정보를 가급적 입력하지 마세요.
-          </span>
+          <span>{introNotice}</span>
         </div>
 
         <form
@@ -85,40 +85,42 @@ export function ContactForm() {
             )}
           </label>
 
-          <div className={styles.field}>
-            <span id="contact-callback-label" className={styles.label}>
-              답변 받을 연락처 <span className={styles.optional}>(선택)</span>
-            </span>
-            <div className={styles.callbackRow}>
-              <select
-                value={contactMethod}
-                onChange={handleContactMethodChange}
-                aria-label="연락 방법"
-              >
-                {contactMethodOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                {...callbackInputProps}
-                value={callback}
-                onChange={handleCallbackChange}
-                maxLength={callbackMaxLength}
-                aria-labelledby="contact-callback-label"
-                aria-invalid={Boolean(fieldErrors.callback)}
-                aria-describedby={
-                  fieldErrors.callback ? "contact-callback-error" : undefined
-                }
-              />
-            </div>
-            {fieldErrors.callback && (
-              <span id="contact-callback-error" className={styles.fieldError}>
-                {fieldErrors.callback}
+          {isCallbackEnabled && (
+            <div className={styles.field}>
+              <span id="contact-callback-label" className={styles.label}>
+                답변 받을 연락처 <span className={styles.optional}>(선택)</span>
               </span>
-            )}
-          </div>
+              <div className={styles.callbackRow}>
+                <select
+                  value={contactMethod}
+                  onChange={handleContactMethodChange}
+                  aria-label="연락 방법"
+                >
+                  {contactMethodOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  {...callbackInputProps}
+                  value={callback}
+                  onChange={handleCallbackChange}
+                  maxLength={callbackMaxLength}
+                  aria-labelledby="contact-callback-label"
+                  aria-invalid={Boolean(fieldErrors.callback)}
+                  aria-describedby={
+                    fieldErrors.callback ? "contact-callback-error" : undefined
+                  }
+                />
+              </div>
+              {fieldErrors.callback && (
+                <span id="contact-callback-error" className={styles.fieldError}>
+                  {fieldErrors.callback}
+                </span>
+              )}
+            </div>
+          )}
 
           <label className={`${styles.field} ${styles.contentField}`}>
             <span className={styles.label}>내용</span>
@@ -140,9 +142,7 @@ export function ContactForm() {
           </label>
         </form>
 
-        <p className={styles.notice}>
-          답변이 필요하면 연락처를 남겨주세요. 남겨주신 연락처는 문의 답변에만 사용합니다.
-        </p>
+        <p className={styles.notice}>{footerNotice}</p>
       </section>
     </main>
   );
