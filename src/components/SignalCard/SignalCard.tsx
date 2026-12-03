@@ -156,10 +156,6 @@ export function SignalCard({
         </p>
         <p>횡단 시 반드시 실제 신호등을 확인하세요.</p>
       </div>
-
-      <p className={styles.dataSource}>
-        정보 제공: 서울교통빅데이터플랫폼(T-Data)
-      </p>
     </aside>
   );
 }

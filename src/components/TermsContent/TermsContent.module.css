@@ -1,0 +1,179 @@
+.page {
+  min-height: 100dvh;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(3, 199, 90, 0.16), transparent 27%),
+    linear-gradient(145deg, #eef6f1, #f8faf9 55%, #e8f1eb);
+}
+
+.panel {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 24px 60px rgba(26, 54, 39, 0.13);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e5ece8;
+  text-align: center;
+}
+
+.header span:not(.headerSpacer) {
+  color: #03a94d;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+
+.header h1 {
+  margin-top: 3px;
+  color: #14291e;
+  font-size: 22px;
+  letter-spacing: -0.045em;
+}
+
+.closeButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  color: #466052;
+  background: #f0f5f2;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  color: #173b2a;
+  background: #e7f0eb;
+}
+
+.closeButton:focus-visible,
+.sourceList a:focus-visible {
+  outline: 3px solid rgba(3, 199, 90, 0.27);
+  outline-offset: 2px;
+}
+
+.closeButton svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 24px 4px 4px;
+  color: #3f5047;
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.content h2 {
+  margin-bottom: 10px;
+  color: #14291e;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+
+.content strong {
+  color: #14291e;
+}
+
+/* 비공식 서비스 고지는 출처보다 먼저 눈에 띄도록 강조 배경을 둔다. */
+.notice {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #f0f7f3;
+}
+
+.notice p + p {
+  margin-top: 6px;
+}
+
+.sourceList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sourceList > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.sourceList dt {
+  color: #6f7d75;
+  font-weight: 700;
+}
+
+.sourceList a {
+  color: #03803c;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.workList,
+.bulletList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workList li {
+  display: flex;
+  flex-direction: column;
+}
+
+.workList span {
+  color: #6f7d75;
+  font-size: 13px;
+}
+
+.bulletList {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.note {
+  margin-top: 12px;
+  color: #6f7d75;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 0;
+  }
+
+  .panel {
+    min-height: 100dvh;
+    padding: 18px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .header h1 {
+    font-size: 19px;
+  }
+
+  .sourceList > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

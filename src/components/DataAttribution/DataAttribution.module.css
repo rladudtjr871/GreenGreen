@@ -1,0 +1,45 @@
+/* 하단은 상세 카드와 NAVER 로고가 차지하므로 헤더 바로 아래 오른쪽에 둔다. */
+.attribution {
+  position: absolute;
+  z-index: 10;
+  top: 100px;
+  right: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 40px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #4d5e55;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(20, 49, 34, 0.1);
+  font-size: 11px;
+  line-height: 1.4;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.attribution:hover {
+  color: #14291e;
+}
+
+.attribution:focus-visible {
+  outline: 3px solid rgba(3, 199, 90, 0.27);
+  outline-offset: 2px;
+}
+
+.more {
+  color: #03803c;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .attribution {
+    top: 84px;
+    right: 12px;
+    max-width: calc(100% - 24px);
+    font-size: 10px;
+  }
+}
