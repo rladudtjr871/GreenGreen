@@ -36,15 +36,6 @@ import type {
 import type { Restroom } from "@/types/restroom";
 
 type MapStatus = "loading" | "ready" | "error";
-type LocationStatus = "idle" | "locating" | "error";
-type LocationMode = "inactive" | "current" | "tracking";
-type CompassOrientationEvent = DeviceOrientationEvent & {
-  webkitCompassHeading?: number;
-  webkitCompassAccuracy?: number;
-};
-type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {
-  requestPermission?: (absolute?: boolean) => Promise<"granted" | "denied">;
-};
 type ServiceAreaStatus =
   | "checking"
   | "supported"
@@ -53,71 +44,6 @@ type ServiceAreaStatus =
 
 const NAVER_MAP_CLIENT_ID = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
 const TRASH_BIN_DATA_VERSION = "v1" as const;
-
-/** 위치 권한 거부(code 1) 안내다. 사용자가 직접 설정을 바꿔야 하므로 공통 오류 문구 대신 그대로 보여준다. */
-const LOCATION_PERMISSION_DENIED_MESSAGE =
-  "위치 권한이 필요합니다. 브라우저 설정에서 위치 권한을 허용해 주세요.";
-
-/** 방향 각도를 0~360도 범위로 정규화한다. */
-function normalizeHeading(heading: number): number {
-  return ((heading % 360) + 360) % 360;
-}
-
-/** 방향 센서 이벤트에서 북쪽 기준 기기 방향을 계산한다. */
-function getDeviceHeading(event: CompassOrientationEvent): number | null {
-  // 1. iOS Safari가 제공하는 실제 나침반 방향을 우선 사용한다.
-  // webkitCompassHeading은 북쪽 0도에서 시계 방향으로 증가해 마커 회전에 바로 사용할 수 있다.
-  if (
-    typeof event.webkitCompassHeading === "number" &&
-    Number.isFinite(event.webkitCompassHeading) &&
-    (event.webkitCompassAccuracy === undefined ||
-      event.webkitCompassAccuracy >= 0)
-  ) {
-    return normalizeHeading(event.webkitCompassHeading);
-  }
-
-  // 2. 표준 절대 방향 이벤트가 아니거나 alpha가 없으면 방향을 추측하지 않는다.
-  // 상대 방향의 alpha는 페이지가 열린 자세를 기준으로 하므로 실제 북쪽과 맞지 않는다.
-  if (
-    event.alpha === null ||
-    (!event.absolute && event.type !== "deviceorientationabsolute")
-  ) {
-    return null;
-  }
-
-  // 3. 기울기 정보가 없거나 기기를 평평하게 둔 경우 alpha만 나침반 방향으로 변환한다.
-  // 이 경우 표준 좌표계에서 실제 방위각은 360도에서 alpha를 뺀 값이다.
-  if (
-    event.beta === null ||
-    event.gamma === null ||
-    (Math.abs(event.beta) < 1 && Math.abs(event.gamma) < 1)
-  ) {
-    return normalizeHeading(360 - event.alpha);
-  }
-
-  // 4. 기울여 든 기기는 W3C 예제의 회전 행렬로 화면 정면의 수평 방위를 계산한다.
-  // alpha만 사용할 때 발생하는 세로로 든 휴대폰의 방향 오차를 줄이기 위한 처리다.
-  const degreesToRadians = Math.PI / 180;
-  const alpha = event.alpha * degreesToRadians;
-  const beta = event.beta * degreesToRadians;
-  const gamma = event.gamma * degreesToRadians;
-  const vectorX =
-    -Math.cos(alpha) * Math.sin(gamma) -
-    Math.sin(alpha) * Math.sin(beta) * Math.cos(gamma);
-  const vectorY =
-    -Math.sin(alpha) * Math.sin(gamma) +
-    Math.cos(alpha) * Math.sin(beta) * Math.cos(gamma);
-
-  return normalizeHeading(
-    Math.atan2(vectorX, vectorY) / degreesToRadians,
-  );
-}
-
-/** 두 방향 각도 사이의 최소 차이를 계산한다. */
-function getHeadingDifference(previous: number, next: number): number {
-  const difference = Math.abs(previous - next);
-  return Math.min(difference, 360 - difference);
-}
 
 /** Query Key 안정화를 위해 좌표를 약 10m 단위로 반올림한다. */
 function normalizeCoordinate(value: number): number {
@@ -150,17 +76,10 @@ function getRegionCacheKey(coordinate: MapCoordinate): string {
   return `${coordinate.latitude.toFixed(3)},${coordinate.longitude.toFixed(3)}`;
 }
 
-/** 지도 초기화, 현재 위치, 레이어 조회, 선택 상태, 신호 조회를 관리한다. */
+/** 지도 초기화, 레이어 조회, 선택 상태, 신호 조회를 관리한다. */
 export function useTrafficMap() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapControllerRef = useRef<NaverMapController | null>(null);
-  const locationModeRef = useRef<LocationMode>("inactive");
-  const geolocationWatchIdRef = useRef<number | null>(null);
-  const deviceOrientationCleanupRef = useRef<(() => void) | null>(null);
-  const orientationFrameRef = useRef<number | null>(null);
-  const pendingDeviceHeadingRef = useRef<number | null>(null);
-  const deviceHeadingRef = useRef<number | null>(null);
-  const renderedDeviceHeadingRef = useRef<number | null>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus>(
     NAVER_MAP_CLIENT_ID ? "loading" : "error",
   );
@@ -173,134 +92,13 @@ export function useTrafficMap() {
     useState<Intersection | null>(null);
   const [selectedRestroom, setSelectedRestroom] =
     useState<Restroom | null>(null);
-  const [locationStatus, setLocationStatus] =
-    useState<LocationStatus>("idle");
-  const [locationMessage, setLocationMessage] = useState("");
-  const [locationMode, setLocationMode] =
-    useState<LocationMode>("inactive");
   const [serviceAreaStatus, setServiceAreaStatus] =
     useState<ServiceAreaStatus>("checking");
   const [unsupportedRegionName, setUnsupportedRegionName] = useState("");
 
-  /** 위치 모드 상태와 ref를 함께 갱신한다. */
-  const updateLocationMode = useCallback((mode: LocationMode) => {
-    // 상태와 ref를 같은 시점에 갱신해 비동기 위치 콜백도 최신 모드를 확인하게 한다.
-    locationModeRef.current = mode;
-    setLocationMode(mode);
-  }, []);
-
-  /** 기기 방향 이벤트 구독과 예약된 방향 갱신을 해제한다. */
-  const stopDeviceOrientationTracking = useCallback(() => {
-    // 1. 등록한 방향 이벤트를 해제해 고정 모드 밖에서 센서를 계속 사용하지 않게 한다.
-    deviceOrientationCleanupRef.current?.();
-    deviceOrientationCleanupRef.current = null;
-
-    // 2. 예약된 화면 갱신을 취소하고 센서 방향 캐시를 초기화한다.
-    // 다음 고정 시작 때 이전 기기 방향이 GPS 이동 방향보다 먼저 표시되지 않게 한다.
-    if (orientationFrameRef.current !== null) {
-      window.cancelAnimationFrame(orientationFrameRef.current);
-      orientationFrameRef.current = null;
-    }
-    pendingDeviceHeadingRef.current = null;
-    deviceHeadingRef.current = null;
-    renderedDeviceHeadingRef.current = null;
-  }, []);
-
-  /** 권한을 확인한 뒤 기기 방향 이벤트 구독을 시작한다. */
-  const startDeviceOrientationTracking = useCallback(async () => {
-    if (!("DeviceOrientationEvent" in window)) {
-      return;
-    }
-
-    const orientationEventConstructor = window.DeviceOrientationEvent as
-      DeviceOrientationEventWithPermission;
-
-    // 1. iOS처럼 명시적 권한이 필요한 브라우저는 버튼 클릭 흐름 안에서 요청한다.
-    // 거부되거나 요청에 실패해도 GPS 이동 방향 추적은 계속 사용할 수 있게 조용히 대체한다.
-    if (orientationEventConstructor.requestPermission) {
-      try {
-        const permission =
-          await orientationEventConstructor.requestPermission(true);
-
-        if (permission !== "granted") {
-          return;
-        }
-      } catch {
-        return;
-      }
-    }
-
-    if (locationModeRef.current !== "tracking") {
-      return;
-    }
-
-    /** 위치 고정 중 기기 방향이 바뀌면 현재 위치 마커의 방향 갱신을 예약한다. */
-    const handleOrientation = (event: DeviceOrientationEvent) => {
-      const heading = getDeviceHeading(event as CompassOrientationEvent);
-
-      if (heading === null || locationModeRef.current !== "tracking") {
-        return;
-      }
-
-      pendingDeviceHeadingRef.current = heading;
-
-      if (orientationFrameRef.current !== null) {
-        return;
-      }
-
-      // 2. 센서 이벤트를 애니메이션 프레임당 한 번으로 제한한다.
-      // 고주파 센서 이벤트마다 NAVER 마커 DOM을 교체해 렌더링이 과도해지는 것을 막는다.
-      orientationFrameRef.current = window.requestAnimationFrame(() => {
-        orientationFrameRef.current = null;
-        const nextHeading = pendingDeviceHeadingRef.current;
-
-        if (nextHeading === null || locationModeRef.current !== "tracking") {
-          return;
-        }
-
-        const previousHeading = renderedDeviceHeadingRef.current;
-
-        // 3. 3도 미만의 작은 흔들림은 무시해 마커가 제자리에서 떨리는 현상을 줄인다.
-        // 0도와 360도 경계를 지날 때도 가장 짧은 각도 차이를 기준으로 비교한다.
-        if (
-          previousHeading !== null &&
-          getHeadingDifference(previousHeading, nextHeading) < 3
-        ) {
-          return;
-        }
-
-        deviceHeadingRef.current = nextHeading;
-        renderedDeviceHeadingRef.current = nextHeading;
-        mapControllerRef.current?.setCurrentLocationHeading(nextHeading);
-      });
-    };
-
-    // 4. 표준 절대 방향 이벤트와 iOS 호환 이벤트를 함께 구독한다.
-    // 실제 북쪽 기준 값만 getDeviceHeading에서 선별하므로 상대 방향은 표시하지 않는다.
-    window.addEventListener("deviceorientationabsolute", handleOrientation);
-    window.addEventListener("deviceorientation", handleOrientation);
-    deviceOrientationCleanupRef.current = () => {
-      window.removeEventListener("deviceorientationabsolute", handleOrientation);
-      window.removeEventListener("deviceorientation", handleOrientation);
-    };
-  }, []);
-
-  /** 위치 watch와 기기 방향 추적을 모두 중지한다. */
-  const stopLocationTracking = useCallback(() => {
-    // 1. 활성 watch만 해제해 중복 구독과 해제 이후의 위치 콜백을 방지한다.
-    if (geolocationWatchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(geolocationWatchIdRef.current);
-      geolocationWatchIdRef.current = null;
-    }
-
-    // 2. 위치 고정과 함께 시작한 방향 센서 구독도 같은 생명주기로 정리한다.
-    stopDeviceOrientationTracking();
-  }, [stopDeviceOrientationTracking]);
-
   useEffect(() => {
     let cancelled = false;
     let removeIdleListener: (() => void) | undefined;
-    let removeUserMoveListener: (() => void) | undefined;
     let debounceTimer: number | undefined;
     let regionLookupSequence = 0;
     let hasResolvedRegion = false;
@@ -409,21 +207,6 @@ export function useTrafficMap() {
         // 4. 초기 범위를 즉시 저장한 뒤 준비 상태로 전환한다.
         // 첫 idle 이벤트를 기다리지 않아도 현재 줌에 맞는 안내와 조회가 시작된다.
         removeIdleListener = controller.onIdle(updateViewport);
-        removeUserMoveListener = controller.onUserMove(() => {
-          // 1. 현재 위치 상태에서는 아무것도 바꾸지 않는다.
-          // 마커는 지도를 움직여도 유지하고, 해제는 위치 버튼의 세 번째 클릭으로만 한다.
-          if (locationModeRef.current !== "tracking") {
-            return;
-          }
-
-          // 2. 위치 고정 중이면 GPS 갱신마다 지도가 사용자 위치로 되돌아가지 않도록 추적을 멈춘다.
-          // 마커는 마지막 위치에 남기고 현재 위치 상태로 돌아가,
-          // 다음 클릭에서 다시 위치 고정을, 그다음 클릭에서 해제를 할 수 있게 한다.
-          stopLocationTracking();
-          updateLocationMode("current");
-          setLocationStatus("idle");
-          setLocationMessage("");
-        });
         void updateViewportAndRegion();
         setMapStatus("ready");
       } catch (error) {
@@ -445,12 +228,10 @@ export function useTrafficMap() {
       cancelled = true;
       window.clearTimeout(debounceTimer);
       removeIdleListener?.();
-      removeUserMoveListener?.();
-      stopLocationTracking();
       mapControllerRef.current?.destroy();
       mapControllerRef.current = null;
     };
-  }, [stopLocationTracking, updateLocationMode]);
+  }, []);
 
   const normalizedBounds = useMemo(
     () => (viewport ? normalizeBounds(viewport.bounds) : null),
@@ -637,113 +418,6 @@ export function useTrafficMap() {
     trashBinsQuery.data,
   ]);
 
-  /** 위치 버튼 클릭마다 현재 위치, 위치 고정, 해제 순으로 모드를 전환한다. */
-  const handleCurrentLocation = useCallback(() => {
-    // 1. 브라우저와 지도 준비 상태를 확인한다.
-    // 위치 권한을 요청한 뒤 지도가 없어 결과를 쓰지 못하는 상황을 피한다.
-    if (!navigator.geolocation) {
-      setLocationStatus("error");
-      console.error("Geolocation is not supported in this browser.");
-      setLocationMessage(USER_ERROR_MESSAGE);
-      return;
-    }
-
-    const controller = mapControllerRef.current;
-
-    if (!controller) {
-      return;
-    }
-
-    // 2. 위치 고정 상태에서 누르면 추적과 마커를 모두 해제한다.
-    // 세 번째 클릭으로 명시적으로 비활성 상태로 돌아가는 순환을 만든다.
-    if (locationModeRef.current === "tracking") {
-      stopLocationTracking();
-      controller.clearCurrentLocation();
-      updateLocationMode("inactive");
-      setLocationStatus("idle");
-      setLocationMessage("");
-      return;
-    }
-
-    /** 위치 조회 실패 시 추적을 해제하고 오류 메시지를 표시한다. */
-    const handlePositionError = ({ code }: GeolocationPositionError) => {
-      stopLocationTracking();
-      controller.clearCurrentLocation();
-      updateLocationMode("inactive");
-      setLocationStatus("error");
-      // 권한 거부는 사용자가 직접 해결해야 하므로 안내를 보여주고, 나머지는 공통 문구로 보여준다.
-      // 좌표는 남기지 않고 실패 코드만 콘솔에 기록한다.
-      if (code !== 1) {
-        console.error("Geolocation failed.", { code });
-      }
-
-      setLocationMessage(
-        code === 1 ? LOCATION_PERMISSION_DENIED_MESSAGE : USER_ERROR_MESSAGE,
-      );
-    };
-
-    // 3. 현재 위치 상태에서 한 번 더 누르면 실시간 위치 고정을 시작한다.
-    // watchPosition의 새 좌표마다 줌은 유지하고 중심과 위치 마커만 갱신한다.
-    if (locationModeRef.current === "current") {
-      setLocationStatus("idle");
-      setLocationMessage("");
-      updateLocationMode("tracking");
-      void startDeviceOrientationTracking();
-
-      geolocationWatchIdRef.current = navigator.geolocation.watchPosition(
-        ({ coords }) => {
-          if (locationModeRef.current !== "tracking") {
-            return;
-          }
-
-          controller.moveTo(
-            {
-              latitude: coords.latitude,
-              longitude: coords.longitude,
-            },
-            false,
-            deviceHeadingRef.current ?? coords.heading,
-          );
-        },
-        handlePositionError,
-        {
-          enableHighAccuracy: true,
-          timeout: 10_000,
-          maximumAge: 5_000,
-        },
-      );
-      return;
-    }
-
-    // 4. 비활성 상태의 첫 클릭은 현재 위치를 한 번만 조회해 지도를 이동한다.
-    // 성공 후에는 추적하지 않는 현재 위치 상태로 전환해 두 번째 클릭을 기다린다.
-    setLocationStatus("locating");
-    setLocationMessage("");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const coordinate: MapCoordinate = {
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        };
-
-        controller.moveTo(coordinate, true, coords.heading);
-        updateLocationMode("current");
-        setLocationStatus("idle");
-        setLocationMessage("");
-      },
-      handlePositionError,
-      {
-        enableHighAccuracy: true,
-        timeout: 10_000,
-        maximumAge: 30_000,
-      },
-    );
-  }, [
-    startDeviceOrientationTracking,
-    stopLocationTracking,
-    updateLocationMode,
-  ]);
-
   const intersections = intersectionsQuery.data ?? [];
   const trashBins = trashBinsQuery.data ?? [];
   const restrooms = restroomsQuery.data ?? [];
@@ -897,12 +571,6 @@ export function useTrafficMap() {
     mapContainerRef,
     mapStatus,
     mapErrorMessage,
-    locationStatus,
-    locationMessage,
-    locationMode,
-    isCurrentLocationDisabled:
-      mapStatus !== "ready" || locationStatus === "locating",
-    handleCurrentLocation,
     activeLayer,
     handleLayerChange: (layer: MapLayer) => {
       // 1. 신호 레이어를 떠날 때 선택 교차로를 먼저 해제한다.

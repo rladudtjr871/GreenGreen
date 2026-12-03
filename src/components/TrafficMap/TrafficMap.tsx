@@ -7,17 +7,12 @@ import { RestroomCard } from "@/components/RestroomCard/RestroomCard";
 import { FaqMenu } from "@/components/FaqMenu/FaqMenu";
 import { ServiceRegionNotice } from "@/components/ServiceRegionNotice/ServiceRegionNotice";
 
-/** 지도, 위치 버튼, 레이어 탭, 상세 카드를 포함한 메인 지도 화면을 렌더링한다. */
+/** 지도, 레이어 탭, 상세 카드를 포함한 메인 지도 화면을 렌더링한다. */
 export function TrafficMap() {
   const {
     mapContainerRef,
     mapStatus,
     mapErrorMessage,
-    locationStatus,
-    locationMessage,
-    locationMode,
-    isCurrentLocationDisabled,
-    handleCurrentLocation,
     activeLayer,
     handleLayerChange,
     guide,
@@ -154,68 +149,10 @@ export function TrafficMap() {
               <p>{guide.description}</p>
             </aside>
 
-            <div className={styles.locationPanel}>
-              <div className={styles.locationControl}>
-                {locationStatus === "error" && (
-                  <p
-                    className={`${styles.locationMessage} ${
-                      locationStatus === "error" ? styles.locationError : ""
-                    }`}
-                    role="status"
-                  >
-                    {locationMessage}
-                  </p>
-                )}
+            <div className={styles.controlPanel}>
+              <div className={styles.controlStack}>
                 <FaqMenu />
-                <button
-                  type="button"
-                  className={`${styles.locationButton} ${
-                    locationMode !== "inactive"
-                      ? styles.locationButtonActive
-                      : ""
-                  } ${
-                    locationMode === "tracking"
-                      ? styles.locationButtonTracking
-                      : ""
-                  }`}
-                  onClick={handleCurrentLocation}
-                  disabled={isCurrentLocationDisabled}
-                  aria-label={
-                    locationMode === "tracking"
-                      ? "현재 위치 고정 해제"
-                      : locationMode === "current"
-                        ? "현재 위치 고정 시작"
-                        : "현재 위치로 이동"
-                  }
-                >
-                  {locationStatus === "locating" ? (
-                    <span
-                      className={styles.buttonSpinner}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      className={styles.locationIcon}
-                    >
-                      <circle cx="12" cy="12" r="4" />
-                      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                      <circle cx="12" cy="12" r="8" />
-                    </svg>
-                  )}
-                </button>
               </div>
-
-              <p className={styles.locationHint}>
-                {locationStatus === "locating"
-                  ? "이동 중"
-                  : locationMode === "tracking"
-                    ? "위치 고정"
-                    : locationMode === "current"
-                      ? "현재 위치"
-                      : "위치 찾기"}
-              </p>
             </div>
           </div>
         )}

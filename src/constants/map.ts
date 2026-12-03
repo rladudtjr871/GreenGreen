@@ -6,7 +6,6 @@ export const SEOUL_CITY_HALL_COORDINATE: MapCoordinate = {
 };
 
 export const DEFAULT_MAP_ZOOM = 15;
-export const CURRENT_LOCATION_ZOOM = 17;
 export const MAP_DATA_QUERY_MIN_ZOOM = 16;
 export const INTERSECTION_QUERY_MIN_ZOOM = MAP_DATA_QUERY_MIN_ZOOM;
 export const TRASH_BIN_QUERY_MIN_ZOOM = MAP_DATA_QUERY_MIN_ZOOM;
