@@ -84,6 +84,11 @@
   word-break: keep-all;
 }
 
+/* 플랫폼 이름의 괄호와 하이픈에서 줄이 끊기지 않도록 한 덩어리로 둔다. */
+.noWrap {
+  white-space: nowrap;
+}
+
 .content h2 {
   margin-bottom: 10px;
   color: #14291e;
@@ -156,6 +161,12 @@
   .content {
     padding-right: 0;
     padding-left: 0;
+  }
+
+  /* 모바일에서는 긴 기관명 때문에 괄호 주변 줄바꿈이 어색해지므로 의미 단위로 줄을 나눈다.
+     데스크톱에서는 같은 문장이 한 문단으로 이어지도록 인라인을 유지한다. */
+  .intro > span {
+    display: block;
   }
 
   .sourceList > div {
