@@ -1,63 +1,95 @@
-/* 지도와 하단 컨트롤 위를 덮어, 이용할 수 없는 기능을 누르지 않게 한다. */
-.backdrop {
+/* 지도를 살짝 기울어진 띠로 가로지르는 LED 전광판이다. */
+/* 띠 밖의 지도와 버튼은 그대로 조작할 수 있도록 클릭을 통과시킨다. */
+.band {
   position: absolute;
   z-index: 30;
+  top: 50%;
+  right: -10%;
+  left: -10%;
+  overflow: hidden;
+  padding: 9px 0;
+  border-top: 2px solid #2b2f2c;
+  border-bottom: 2px solid #2b2f2c;
+  background: #0b0d0c;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    inset 0 0 18px rgba(0, 0, 0, 0.9);
+  transform: translateY(-50%) rotate(-4deg);
+  pointer-events: none;
+}
+
+/* LED 소자 사이의 검은 격자를 글자 위에 덮어 점으로 찍힌 글자처럼 보이게 한다. */
+.band::after {
+  position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background: rgba(20, 41, 30, 0.38);
-  backdrop-filter: blur(3px);
+  background-image: radial-gradient(
+    circle,
+    transparent 0 0.9px,
+    rgba(11, 13, 12, 0.45) 1.15px
+  );
+  background-size: 3px 3px;
+  content: "";
 }
 
-.card {
+.track {
   display: flex;
-  width: min(360px, 100%);
-  flex-direction: column;
+  width: max-content;
+  animation: marquee 22s linear infinite;
+}
+
+.group {
+  display: flex;
+  flex: none;
+}
+
+.item {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 28px 24px 26px;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 16px 40px rgba(20, 49, 34, 0.2);
-  text-align: center;
-}
-
-.icon {
-  display: grid;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 4px;
-  place-items: center;
-  border-radius: 50%;
-  color: #b44848;
-  background: #fdeaea;
-}
-
-.icon svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-.title {
-  color: #14291e;
-  font-size: 18px;
+  gap: 14px;
+  padding: 0 26px 0 0;
+  color: #ffb21e;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.4;
-  letter-spacing: -0.04em;
-  word-break: keep-all;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px rgba(255, 178, 30, 0.95),
+    0 0 10px rgba(255, 120, 0, 0.65);
 }
 
-.description {
-  /* 문구 안의 줄바꿈(\n)을 그대로 보여준다. */
-  white-space: pre-line;
-  color: #65766d;
-  font-size: 13px;
-  line-height: 1.65;
-  word-break: keep-all;
+/* 문구 사이를 나누는 빨간 LED 점이다. */
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 8px rgba(255, 59, 48, 0.9);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 흐르지 않는 띠로 보여준다. */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
 }
