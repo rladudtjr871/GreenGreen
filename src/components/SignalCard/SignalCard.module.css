@@ -218,6 +218,26 @@
   word-break: keep-all;
 }
 
+/* 저작자 표시와 비공식 고지: 안전 안내보다 눈에 덜 띄도록 작게 두고 상세 내용은 /terms로 연결한다. */
+.dataSource {
+  margin-top: 6px;
+  color: #8a968f;
+  font-size: 10px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.dataSourceLink {
+  color: #03803c;
+  font-weight: 700;
+  text-underline-offset: 2px;
+}
+
+.dataSourceLink:focus-visible {
+  outline: 2px solid rgba(3, 199, 90, 0.32);
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
   .card {
     right: 12px;

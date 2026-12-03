@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { TDATA_AUTHOR, TDATA_PLATFORM_NAME } from "@/constants/dataSource";
 import type { Intersection } from "@/types/intersection";
 import type { PedestrianSignal } from "@/types/signal";
 
@@ -173,6 +176,13 @@ export function SignalCard({
         </p>
         <p>횡단 시 반드시 실제 신호등을 확인하세요.</p>
       </div>
+
+      <p className={styles.dataSource}>
+        출처: {TDATA_AUTHOR}, {TDATA_PLATFORM_NAME} · 공식 서비스가 아닙니다.{" "}
+        <Link className={styles.dataSourceLink} href="/terms">
+          자세히
+        </Link>
+      </p>
     </aside>
   );
 }
