@@ -7,7 +7,9 @@ import type {
   PedestrianSignalDirection,
 } from "@/types/signal";
 import type { ContactRequest } from "@/types/contact";
+import type { ServiceAvailability } from "@/types/serviceAvailability";
 import { USER_ERROR_MESSAGE } from "@/constants/messages";
+import { SERVICE_AVAILABILITY_API_PATH } from "@/constants/countryAccess";
 
 /** 교차로에 제공되는 신호정보가 없을 때(404) 보여주는 안내다. 오류가 아닌 데이터 없음 상태다. */
 const SIGNAL_UNAVAILABLE_MESSAGE = "현재 제공되는 신호정보가 없습니다.";
@@ -333,6 +335,21 @@ export async function fetchPedestrianSignal(
 
   // 4. 화면의 카운트다운과 stale 판단이 모두 같은 기기 시계를 기준으로 동작하도록 수신 시각을 바꾼다.
   return { ...payload, receivedAt: respondedAt };
+}
+
+/** 현재 접속 국가에서 서비스를 이용할 수 있는지 내부 API에서 조회한다. */
+export async function fetchServiceAvailability(): Promise<ServiceAvailability> {
+  // 1. 접속 위치에 따라 응답이 달라지므로 브라우저 캐시를 쓰지 않는다.
+  // 토큰이 필요 없는 API라 재발급 흐름(fetchWithAccessToken)을 거치지 않는다.
+  const response = await fetch(SERVICE_AVAILABILITY_API_PATH, { cache: "no-store" });
+  const payload = await parseApiResponse(response);
+
+  // 2. 응답 형태를 런타임에서도 확인한다.
+  if (!isRecord(payload) || typeof payload.isAvailable !== "boolean") {
+    throwInvalidResponse("서비스 이용 가능 여부 응답 형식이 올바르지 않습니다.");
+  }
+
+  return { isAvailable: payload.isAvailable };
 }
 
 /** 문의 내용을 내부 문의 API로 전송하고 결과 메시지를 반환한다. */
