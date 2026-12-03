@@ -1,0 +1,63 @@
+/* 지도와 하단 컨트롤 위를 덮어, 이용할 수 없는 기능을 누르지 않게 한다. */
+.backdrop {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgba(20, 41, 30, 0.38);
+  backdrop-filter: blur(3px);
+}
+
+.card {
+  display: flex;
+  width: min(360px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 26px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(20, 49, 34, 0.2);
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+  place-items: center;
+  border-radius: 50%;
+  color: #b44848;
+  background: #fdeaea;
+}
+
+.icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.title {
+  color: #14291e;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+}
+
+.description {
+  /* 문구 안의 줄바꿈(\n)을 그대로 보여준다. */
+  white-space: pre-line;
+  color: #65766d;
+  font-size: 13px;
+  line-height: 1.65;
+  word-break: keep-all;
+}

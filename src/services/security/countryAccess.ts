@@ -7,8 +7,10 @@ import {
   FOREIGN_EMPTY_LIST_API_PATHS,
   FOREIGN_EMPTY_SIGNAL_API_PATH_PREFIX,
   FOREIGN_SIGNAL_UNAVAILABLE_MESSAGE,
+  SERVICE_AVAILABILITY_API_PATH,
   VERCEL_IP_COUNTRY_HEADER,
 } from "@/constants/countryAccess";
+import type { ServiceAvailability } from "@/types/serviceAvailability";
 
 /** 요청 IP의 국가가 허용 목록에 없으면 true를 반환한다. */
 export function isForeignRequest(request: NextRequest): boolean {
@@ -35,13 +37,20 @@ export function createForeignApiResponse(request: NextRequest): NextResponse {
   // 캐시되면 국내 사용자에게 빈 데이터가 재사용될 수 있기 때문이다.
   const headers = { "Cache-Control": "no-store" };
 
-  // 2. 교차로, 화장실, 휴지통 목록은 빈 배열로 반환한다.
+  // 2. 서비스 이용 가능 여부 API는 이용 불가로 응답한다.
+  // 화면이 이 값을 보고 "해외에서는 서비스 이용이 불가합니다." 안내를 띄운다.
+  if (isGet && pathname === SERVICE_AVAILABILITY_API_PATH) {
+    const availability: ServiceAvailability = { isAvailable: false };
+    return NextResponse.json(availability, { headers });
+  }
+
+  // 3. 교차로, 화장실, 휴지통 목록은 빈 배열로 반환한다.
   // 오류 대신 "주변에 데이터 없음"과 같은 정상 응답으로 내려 화면이 오류 상태가 되지 않게 한다.
   if (isGet && FOREIGN_EMPTY_LIST_API_PATHS.includes(pathname)) {
     return NextResponse.json([], { headers });
   }
 
-  // 3. 신호 API는 국내의 "신호정보 없음"과 같은 404로 반환한다.
+  // 4. 신호 API는 국내의 "신호정보 없음"과 같은 404로 반환한다.
   // 클라이언트가 이미 404를 오류가 아닌 데이터 없음 상태로 처리하므로 화면 수정 없이 안내가 표시된다.
   if (isGet && pathname.startsWith(FOREIGN_EMPTY_SIGNAL_API_PATH_PREFIX)) {
     return NextResponse.json(
@@ -50,7 +59,7 @@ export function createForeignApiResponse(request: NextRequest): NextResponse {
     );
   }
 
-  // 4. 그 밖의 API(문의 메일 등)는 403으로 차단한다.
+  // 5. 그 밖의 API(문의 메일 등)는 403으로 차단한다.
   // 해외에서 문의 메일 발송 같은 외부 서비스 호출을 소모하지 못하게 하기 위함이다.
   return NextResponse.json(
     { message: COUNTRY_BLOCKED_MESSAGE },

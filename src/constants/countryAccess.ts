@@ -14,6 +14,9 @@ export const FOREIGN_EMPTY_LIST_API_PATHS: readonly string[] = [
 /** 해외 요청에 "신호정보 없음"을 반환하는 신호 API 경로 prefix다. */
 export const FOREIGN_EMPTY_SIGNAL_API_PATH_PREFIX = "/api/signals/";
 
+/** 현재 접속 국가에서 서비스를 이용할 수 있는지 알려 주는 API 경로다. */
+export const SERVICE_AVAILABILITY_API_PATH = "/api/service-availability";
+
 /** 해외 요청의 신호 API에 반환하는 메시지다. 국내의 신호정보 없음(404) 응답과 같은 문구를 쓴다. */
 export const FOREIGN_SIGNAL_UNAVAILABLE_MESSAGE = "현재 제공되는 신호정보가 없습니다.";
 
