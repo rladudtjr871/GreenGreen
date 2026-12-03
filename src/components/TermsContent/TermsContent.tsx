@@ -115,6 +115,44 @@ export function TermsContent() {
               운영시간, 시설 상태가 다를 수 있습니다.
             </p>
           </section>
+
+          <section className={styles.section} aria-labelledby="terms-location">
+            <h2 id="terms-location">위치정보 처리</h2>
+            <p>
+              현재 위치는 이용자가 위치 버튼을 누를 때만 브라우저에서 확인하며,
+              지도 표시에만 사용합니다. 위치 좌표를 서버에 저장하거나 외부로
+              전송하지 않습니다.
+            </p>
+          </section>
+
+          <section className={styles.section} aria-labelledby="terms-change">
+            <h2 id="terms-change">서비스 변경 및 중단</h2>
+            <p>
+              데이터 제공기관의 정책 변경이나 API 장애 등으로 일부 기능이 예고
+              없이 변경되거나 중단될 수 있습니다.
+            </p>
+          </section>
+
+          <section className={styles.section} aria-labelledby="terms-liability">
+            <h2 id="terms-liability">책임의 한계</h2>
+            <ul className={styles.bulletList}>
+              <li>
+                본 서비스는 공공데이터를 가공해 참고용으로 제공하며, 원본 데이터의
+                오류·지연·누락이나 통신 장애로 인해 실제와 다른 정보가 표시될 수
+                있습니다.
+              </li>
+              <li>
+                운영자의 고의 또는 중대한 과실이 없는 한, 표시된 정보만을 근거로
+                한 판단으로 발생한 손해에 대해서는 책임을 지지 않습니다.
+              </li>
+              <li>
+                <strong>
+                  신호등이 있는 횡단보도에서는 앱 화면이 아닌 실제 신호를 기준으로
+                  보행해 주세요.
+                </strong>
+              </li>
+            </ul>
+          </section>
         </div>
       </section>
     </main>

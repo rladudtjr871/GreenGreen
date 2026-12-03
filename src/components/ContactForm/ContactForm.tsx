@@ -48,7 +48,10 @@ export function ContactForm() {
 
         <div className={styles.intro}>
           <p>GreenGreen을 사용하며 발견한 문제나 의견을 남겨주세요.</p>
-          <span>보내주신 내용은 서비스 개선을 위해 확인합니다.</span>
+          <span>
+            보내주신 내용은 서비스 개선 목적으로만 사용합니다. 연락처 등
+            개인정보는 가급적 입력하지 마세요.
+          </span>
         </div>
 
         <form
