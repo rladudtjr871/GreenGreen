@@ -3,7 +3,6 @@
 import {
   TDATA_AUTHOR,
   TDATA_PLATFORM_NAME,
-  TDATA_PLATFORM_URL,
   TDATA_WORKS,
 } from "@/constants/dataSource";
 
@@ -36,19 +35,12 @@ export function TermsContent() {
         </header>
 
         <div className={styles.content}>
-          <section className={styles.notice} aria-labelledby="terms-unofficial">
-            <h2 id="terms-unofficial">비공식 서비스 안내</h2>
-            <p>
-              GreenGreen은 {TDATA_AUTHOR}가 {TDATA_PLATFORM_NAME}에서 제공하는
-              공공데이터를 이용한 개인 개발 서비스입니다.
-            </p>
-            <p>
-              <strong>
-                본 서비스는 {TDATA_AUTHOR} 및 {TDATA_PLATFORM_NAME}와 무관하며,
-                공식 서비스가 아닙니다.
-              </strong>
-            </p>
-          </section>
+          <p>
+            GreenGreen은 {TDATA_AUTHOR}가 {TDATA_PLATFORM_NAME}에서 제공하는
+            공공데이터를 이용한 개인 개발 서비스입니다. 본 서비스는{" "}
+            {TDATA_AUTHOR} 및 {TDATA_PLATFORM_NAME}와 무관하며, 공식 서비스가
+            아닙니다.
+          </p>
 
           <section className={styles.section} aria-labelledby="terms-source">
             <h2 id="terms-source">데이터 출처</h2>
@@ -62,25 +54,14 @@ export function TermsContent() {
                 <dd>
                   <ul className={styles.workList}>
                     {TDATA_WORKS.map((work) => (
-                      <li key={work.title}>
-                        <strong>「{work.title}」</strong>
-                        <span>{work.usage}</span>
-                      </li>
+                      <li key={work}>「{work}」</li>
                     ))}
                   </ul>
                 </dd>
               </div>
               <div>
                 <dt>출처</dt>
-                <dd>
-                  <a
-                    href={TDATA_PLATFORM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {TDATA_PLATFORM_NAME}
-                  </a>
-                </dd>
+                <dd>{TDATA_PLATFORM_NAME}</dd>
               </div>
             </dl>
             <p className={styles.note}>
