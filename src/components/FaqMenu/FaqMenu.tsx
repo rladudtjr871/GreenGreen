@@ -13,6 +13,15 @@ export function FaqMenu() {
     <div className={styles.menu} ref={menuRef}>
       {isOpen && (
         <nav className={styles.actions} aria-label="FAQ 메뉴">
+          <Link className={styles.actionLink} href="/terms">
+            <span className={styles.actionIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 11v5M12 8h.01" />
+              </svg>
+            </span>
+            이용 안내
+          </Link>
           <Link className={styles.actionLink} href="/contact">
             <span className={styles.actionIcon} aria-hidden="true">
               <svg viewBox="0 0 24 24">
