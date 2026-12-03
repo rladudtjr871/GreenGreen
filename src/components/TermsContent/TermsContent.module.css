@@ -38,6 +38,8 @@
   color: #14291e;
   font-size: 22px;
   letter-spacing: -0.045em;
+  /* 좁은 화면에서 "출처"처럼 단어 중간이 잘리지 않도록 어절 단위로 줄바꿈한다. */
+  word-break: keep-all;
 }
 
 .closeButton {
@@ -117,6 +119,11 @@
   gap: 8px;
 }
 
+/* 저작물 제목은 「」로 구분되므로 목록 점을 두지 않는다. 여백 없는 목록에서 점이 본문 밖으로 나가는 문제도 막는다. */
+.workList {
+  list-style: none;
+}
+
 .bulletList {
   padding-left: 18px;
   list-style: disc;
@@ -136,12 +143,19 @@
   .panel {
     min-height: 100dvh;
     padding: 18px 16px;
+    /* 홈 인디케이터가 있는 기기에서 마지막 문단이 가려지지 않도록 하단 안전 영역만큼 띄운다. */
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
   }
 
   .header h1 {
     font-size: 19px;
+  }
+
+  .content {
+    padding-right: 0;
+    padding-left: 0;
   }
 
   .sourceList > div {
