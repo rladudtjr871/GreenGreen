@@ -4,15 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 
 import { SITE_ACCESS_PIN_LENGTH } from "@/constants/siteAccess";
 import { toUserErrorMessage, unlockSite } from "@/services/greenGreenApi";
-import { createShuffledDigits } from "@/services/security/pinKeypad";
 
 /** 잠금 화면의 진행 상태다. */
 type PinGateStatus = "input" | "verifying" | "unlocked";
 
-/** 비밀번호 입력, 서버 확인, 키패드 재배열 상태를 관리한다. */
-export function usePinGate(initialDigits: string[]) {
+/** 키패드 위 세 줄에 놓는 숫자다. 0은 맨 아래 줄 가운데에 따로 둔다. */
+const KEYPAD_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+/** 비밀번호 입력과 서버 확인 상태를 관리한다. */
+export function usePinGate() {
   const [pin, setPin] = useState("");
-  const [digits, setDigits] = useState(initialDigits);
   const [status, setStatus] = useState<PinGateStatus>("input");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // 같은 오류가 반복돼도 흔들림 애니메이션이 다시 재생되도록 바꿔 끼우는 key 값이다.
@@ -33,12 +34,10 @@ export function usePinGate(initialDigits: string[]) {
       setStatus("unlocked");
       window.location.reload();
     } catch (error) {
-      // 3. 실패하면 입력을 비우고 숫자 배치를 다시 섞는다.
-      // 같은 배치로 다시 누르면 손가락 위치만으로 비밀번호를 추측하기 쉬워지기 때문이다.
+      // 3. 실패하면 입력을 비워 처음부터 다시 입력하게 한다.
       setErrorMessage(toUserErrorMessage(error));
       setErrorCount((count) => count + 1);
       setPin("");
-      setDigits(createShuffledDigits());
       setStatus("input");
     }
   }, []);
@@ -73,13 +72,13 @@ export function usePinGate(initialDigits: string[]) {
     setPin((current) => current.slice(0, -1));
   }, [isLocked]);
 
-  /** 키패드 숫자 배치를 다시 섞는다. */
-  const handleShuffle = useCallback(() => {
+  /** 입력한 숫자를 모두 지운다. */
+  const handleClear = useCallback(() => {
     if (isLocked) {
       return;
     }
 
-    setDigits(createShuffledDigits());
+    setPin("");
   }, [isLocked]);
 
   useEffect(() => {
@@ -109,7 +108,7 @@ export function usePinGate(initialDigits: string[]) {
   );
 
   return {
-    digits,
+    digits: KEYPAD_DIGITS,
     filledFlags,
     filledCount: pin.length,
     pinLength: SITE_ACCESS_PIN_LENGTH,
@@ -119,6 +118,6 @@ export function usePinGate(initialDigits: string[]) {
     errorCount,
     handleDigit,
     handleBackspace,
-    handleShuffle,
+    handleClear,
   };
 }

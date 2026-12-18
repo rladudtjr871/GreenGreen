@@ -3,13 +3,8 @@
 import styles from "./PinGate.module.css";
 import { usePinGate } from "./usePinGate";
 
-type PinGateProps = {
-  /** 서버에서 섞어 넘긴 첫 키패드 숫자 배치(0~9 열 개)다. */
-  initialDigits: string[];
-};
-
 /** 카드 비밀번호 입력창처럼 화면 전체를 덮는 숫자 키패드 잠금 화면을 렌더링한다. */
-export function PinGate({ initialDigits }: PinGateProps) {
+export function PinGate() {
   const {
     digits,
     filledFlags,
@@ -21,12 +16,8 @@ export function PinGate({ initialDigits }: PinGateProps) {
     errorCount,
     handleDigit,
     handleBackspace,
-    handleShuffle,
-  } = usePinGate(initialDigits);
-
-  // 앞 9개는 위 세 줄에, 마지막 1개는 맨 아래 줄 가운데에 놓는다.
-  const gridDigits = digits.slice(0, 9);
-  const lastDigit = digits[9];
+    handleClear,
+  } = usePinGate();
 
   return (
     <main className={styles.screen}>
@@ -58,7 +49,7 @@ export function PinGate({ initialDigits }: PinGateProps) {
       </section>
 
       <section className={styles.keypad} aria-label="비밀번호 키패드">
-        {gridDigits.map((digit) => (
+        {digits.map((digit) => (
           <button
             key={digit}
             type="button"
@@ -73,18 +64,18 @@ export function PinGate({ initialDigits }: PinGateProps) {
         <button
           type="button"
           className={`${styles.key} ${styles.actionKey}`}
-          onClick={handleShuffle}
+          onClick={handleClear}
           disabled={isLocked}
         >
-          재배열
+          전체삭제
         </button>
         <button
           type="button"
           className={styles.key}
-          onClick={() => handleDigit(lastDigit)}
+          onClick={() => handleDigit("0")}
           disabled={isLocked}
         >
-          {lastDigit}
+          0
         </button>
         <button
           type="button"
