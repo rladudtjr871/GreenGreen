@@ -1,0 +1,194 @@
+/* 화면 전체를 덮고, 위쪽은 안내와 입력 점, 아래쪽은 키패드로 나눈다. */
+.screen {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.header {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px 24px;
+  text-align: center;
+}
+
+.badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #02813c;
+  background: #e6f8ee;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.title {
+  margin-top: 6px;
+  color: #14291e;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.description {
+  color: #607368;
+  font-size: 15px;
+}
+
+.dots {
+  display: flex;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c6d2cb;
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.dotFilled {
+  border-color: #03c75a;
+  background: #03c75a;
+  transform: scale(1.08);
+}
+
+/* 비밀번호가 틀리면 입력 점을 좌우로 흔들어 실패를 알린다. */
+.shake {
+  animation: shake 360ms ease;
+}
+
+/* 줄바꿈이 들어간 안내도 그대로 보이게 하고, 문구가 없어도 자리를 유지해 화면이 흔들리지 않게 한다. */
+.message {
+  min-height: 42px;
+  margin-top: 14px;
+  color: #e5483b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* 카드 비밀번호 키패드처럼 3열 4줄 숫자판을 화면 아래에 붙인다. */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid #dfe6e2;
+  background: #dfe6e2;
+}
+
+.key {
+  display: grid;
+  height: clamp(64px, 10dvh, 84px);
+  place-items: center;
+  border: 0;
+  color: #14291e;
+  background: #f6f8f7;
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.key:active:not(:disabled) {
+  background: #e2e9e5;
+}
+
+.key:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid #03c75a;
+  outline-offset: -2px;
+}
+
+.key:disabled {
+  color: #9aaba1;
+  cursor: default;
+}
+
+.actionKey {
+  color: #466052;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.actionKey svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+/* 데스크톱처럼 넓은 화면에서는 키패드가 너무 넓어지지 않게 가운데 카드로 모은다. */
+@media (min-width: 640px) {
+  .screen {
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(3, 199, 90, 0.18), transparent 30%),
+      linear-gradient(145deg, #eef6f1, #f7faf8 56%, #e9f2ec);
+  }
+
+  .header {
+    flex: none;
+    width: 400px;
+    padding: 40px 24px 24px;
+    border-radius: 28px 28px 0 0;
+    background: #ffffff;
+    box-shadow: 0 -12px 40px rgba(26, 54, 39, 0.08);
+  }
+
+  .keypad {
+    width: 400px;
+    overflow: hidden;
+    border-radius: 0 0 28px 28px;
+    box-shadow: 0 24px 60px rgba(26, 54, 39, 0.13);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-10px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(10px);
+  }
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 흔들림 없이 문구로만 알린다. */
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+  }
+
+  .dot {
+    transition: none;
+  }
+}

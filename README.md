@@ -219,6 +219,11 @@ TDATA_API_KEY=your_tdata_api_key
 # 예: openssl rand -base64 32 로 생성. 없으면 모든 API가 401을 반환합니다.
 API_ACCESS_TOKEN_SECRET=your_random_secret
 
+# 사이트 잠금 해제 비밀번호(숫자 4자리) — 서버에서만 사용
+# 없으면 모든 페이지가 잠금 화면에 머물고 잠금 해제도 할 수 없습니다.
+# 값을 바꾸면 기존 잠금 해제 세션이 모두 무효가 됩니다.
+SITE_ACCESS_PIN=your_4_digit_pin
+
 # 선택 사항: latest(기본값) 또는 legacy
 TDATA_INTERSECTION_SOURCE=latest
 
