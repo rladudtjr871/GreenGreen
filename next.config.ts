@@ -6,13 +6,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   /** 모든 응답에 공통 보안 헤더를 붙인다. */
   async headers() {
-    // 현재 위치 기능을 제공하지 않으므로 브라우저 위치 권한 요청 자체를 차단한다.
-    // 코드나 외부 스크립트(NAVER SDK 등)가 위치를 요청해도 브라우저가 거부해
-    // 서비스가 기기 위치정보를 수집하지 않는다는 점을 기술적으로 보장한다.
+    // 위치 권한은 우리 페이지에서만 요청할 수 있게 하고, iframe으로 들어온 다른 출처는 막는다.
+    // 현재 위치 기능은 비밀번호 잠금을 통과한 운영자만 쓰므로 그 밖의 경로로 권한이 쓰이지 않게 하기 위함이다.
     return [
       {
         source: "/:path*",
-        headers: [{ key: "Permissions-Policy", value: "geolocation=()" }],
+        headers: [{ key: "Permissions-Policy", value: "geolocation=(self)" }],
       },
     ];
   },
