@@ -10,6 +10,11 @@ import type { ContactRequest } from "@/types/contact";
 import type { ServiceAvailability } from "@/types/serviceAvailability";
 import { USER_ERROR_MESSAGE } from "@/constants/messages";
 import { SERVICE_AVAILABILITY_API_PATH } from "@/constants/countryAccess";
+import {
+  SITE_UNLOCK_API_PATH,
+  SITE_UNLOCK_MISMATCH_MESSAGE,
+  SITE_UNLOCK_RATE_LIMITED_MESSAGE,
+} from "@/constants/siteAccess";
 
 /** 교차로에 제공되는 신호정보가 없을 때(404) 보여주는 안내다. 오류가 아닌 데이터 없음 상태다. */
 const SIGNAL_UNAVAILABLE_MESSAGE = "현재 제공되는 신호정보가 없습니다.";
@@ -372,4 +377,32 @@ export async function sendContactInquiry(
   }
 
   return payload.message;
+}
+
+/** 잠금 해제 비밀번호를 내부 API로 보내 확인하고, 맞지 않으면 안내 문구를 담은 오류를 던진다. */
+export async function unlockSite(pin: string): Promise<void> {
+  // 1. 비밀번호는 프로젝트 Route Handler로만 보낸다.
+  // 비교는 서버에서만 하고, 성공하면 서버가 httpOnly 세션 쿠키를 심는다.
+  // 잠금 해제 전에는 접근 토큰이 없으므로 재발급 흐름(fetchWithAccessToken)을 거치지 않는다.
+  const response = await fetch(SITE_UNLOCK_API_PATH, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+    cache: "no-store",
+  });
+
+  if (response.ok) {
+    return;
+  }
+
+  // 2. 불일치(401)와 횟수 초과(429)는 화면에 그대로 안내하고, 그 밖의 오류는 공통 문구를 쓴다.
+  // 서버 원본 메시지 대신 클라이언트에 정해 둔 문구만 사용자에게 보여주기 위함이다.
+  const userMessage =
+    response.status === 401
+      ? SITE_UNLOCK_MISMATCH_MESSAGE
+      : response.status === 429
+        ? SITE_UNLOCK_RATE_LIMITED_MESSAGE
+        : undefined;
+
+  throw new ApiResponseError("Site unlock failed.", response.status, userMessage);
 }
